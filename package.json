@@ -1,0 +1,45 @@
+{
+  "name": "@developer-parth/synctape",
+  "version": "0.1.0",
+  "description": "Record and replay shared-memory conflicts in multi-agent workflows.",
+  "license": "MIT",
+  "type": "module",
+  "repository": "github:Developer-Parth/synctape",
+  "engines": { "node": ">=22.13" },
+  "files": ["dist/sdk", "dist/server", "dist/web", "docs", "examples", "LICENSE"],
+  "exports": {
+    ".": { "types": "./dist/sdk/index.d.ts", "import": "./dist/sdk/index.js" },
+    "./mongo": { "types": "./dist/sdk/mongo.d.ts", "import": "./dist/sdk/mongo.js" },
+    "./server": { "types": "./dist/server/api.d.ts", "import": "./dist/server/api.js" }
+  },
+  "bin": { "synctape": "./dist/server/cli.js" },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "check": "tsc --noEmit",
+    "build:sdk": "tsc -p tsconfig.build.json",
+    "build:web": "node scripts/build.mjs",
+    "build": "npm run clean && npm run check && npm run build:sdk && npm run build:web",
+    "start": "node dist/server/cli.js serve",
+    "demo": "node examples/booking.mjs",
+    "test": "npm run build:sdk && node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "mongodb": "^6.20.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.2.5",
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@xyflow/react": "^12.8.0",
+    "esbuild": "^0.27.0",
+    "lucide-react": "^0.562.0",
+    "playwright": "^1.57.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "typescript": "~5.9.3"
+  }
+}
