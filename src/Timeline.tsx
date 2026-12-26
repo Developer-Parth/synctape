@@ -39,6 +39,11 @@ const shortNames = new Map([
   ['Confirm booking', 'Confirm'],
   ['Create booking', 'Create'],
   ['Save progress', 'Save state'],
+  ['Read pending booking', 'Read'],
+  ['Save confirmation task', 'Save'],
+  ['Scheduler exited', 'Exit'],
+  ['Resume after restart', 'Resume'],
+  ['Confirm after restart', 'Confirm'],
 ])
 function compact(title: string, room: number) {
   const short = shortNames.get(title) ?? title

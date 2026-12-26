@@ -295,7 +295,8 @@ export function Runs({
               <span>
                 <b>{t.name}</b>
                 <small>
-                  {t.events.length} events · {f.conflicts} conflicts · {f.blocked} blocked
+                  {t.events.length} event{t.events.length === 1 ? '' : 's'} · {f.conflicts} conflict
+                  {f.conflicts === 1 ? '' : 's'} · {f.blocked} blocked
                 </small>
               </span>
               {active.id === t.id ? <Check className="positive" /> : <ChevronRight />}
@@ -356,6 +357,11 @@ export function Guide({ sample, present }: { sample: Trace; present: () => void 
           overwrite and compare outcomes.
         </li>
       </ol>
+      <h3>Replay a worker restart</h3>
+      <p>
+        Open <b>Runs → Restarted scheduler</b> for a recorded MongoDB run. The worker exits after checkpoint
+        #03. Support cancels at #06. A new process restores the earlier version and tries to confirm at #08.
+      </p>
       <h3>Replay controls</h3>
       <p>
         <kbd>Space</kbd> Play or pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> Step through events &nbsp;{' '}

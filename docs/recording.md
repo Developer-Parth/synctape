@@ -117,6 +117,14 @@ if (checkpoint) {
 
 The checkpoint holds application data. Your worker decides which work to resume. It should also inspect events after the checkpoint if any. The recorder cannot restore an arbitrary process, reconstruct an unlogged action or provide exactly-once delivery to external services.
 
+### Reproduce a restart
+
+After a build, run `npm run recovery` with a development MongoDB URI or a dedicated file directory. The example runs without the HTTP server. It creates two new runs with random IDs. Each scheduler process reads the booking and saves its expected version before terminating with exit code 23. The parent waits for this exit, records a cancellation, then starts a fresh scheduler with only the run ID and guard policy as task inputs.
+
+Both schedules use the same order. The unguarded one ends at confirmed v3 and the guarded one at cancelled v2. The test compares the status of every event and the final memory of the guarded run with the projected branch. The two independent runs have different timestamps and IDs.
+
+The directory `$SYNCTAPE_DIR/exports/<unique-id>/` contains `original.trace.json` and `guarded.trace.json`, even when the live store is MongoDB. The default root is `.synctape`. Import either JSON file to inspect it. The [browser sample](../examples/restart.json) was captured from a MongoDB run. It has no client data, database address or connection string.
+
 ## HTTP API
 
 The server listens on `127.0.0.1`. It has no user authentication. Keep it private and use a trusted local machine. Requests use JSON. POST bodies need the `application/json` content type. A stored run ID cannot be overwritten through import.
@@ -144,9 +152,9 @@ curl -H 'Content-Type: application/json' --data '{"mode":"guard","step":9}' http
 | Variable | Default | Scope |
 | --- | --- | --- |
 | `PORT` | `4317` | Server and live example |
-| `SYNCTAPE_DIR` | `.synctape` | Local files when MongoDB is disabled |
-| `MONGODB_URI` | Unset | Server, direct booking example and optional integration test |
-| `MONGODB_DB` | `synctape` | Server and booking example. Tests use an isolated collection in `synctape_test` |
+| `SYNCTAPE_DIR` | `.synctape` | Local files when MongoDB is disabled, plus recovery exports |
+| `MONGODB_URI` | Unset | Server, booking and recovery examples, and optional integration test |
+| `MONGODB_DB` | `synctape` | Server, booking and recovery examples. Tests use an isolated collection in `synctape_test` |
 | `CHROMIUM_PATH` | Playwright default | Optional local browser test override |
 
 ## Project map

@@ -204,6 +204,20 @@ try {
     check('Guided presentation, keyboard and version switch at ' + width + 'px')
   }
 
+  const recovery = await open(390)
+  await recovery.goto(offline + '#restart')
+  await text(recovery, 'Restarted scheduler')
+  await click(recovery, 'Read #02')
+  await text(recovery, 'Read · v1')
+  await click(recovery, '1 conflict')
+  await click(recovery, 'Write #06')
+  await text(recovery, 'After · v2')
+  await click(recovery, 'Replay with guard')
+  await click(recovery, 'View branch')
+  await text(recovery, 'Stale write blocked')
+  await recovery.close()
+  check('Replay a MongoDB worker restart from the dedicated link')
+
   const builder = await open(360)
   await click(builder, 'Runs')
   await click(builder, 'New recording')

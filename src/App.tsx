@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { MAX_BYTES, type Fork, type Trace, branch, parseTrace, replay } from '../sdk/index.js'
 import { booking, support, recovery } from '../sdk/scenarios.js'
+import restartRecording from '../examples/restart.json' with { type: 'json' }
 import { Composer } from './Composer.js'
 import { Timeline } from './Timeline.js'
 import { Inspector, Log } from './Details.js'
@@ -32,11 +33,13 @@ import { Presentation } from './Presentation.js'
 import './app.css'
 import './presentation.css'
 
+const restartSample = parseTrace(JSON.stringify(restartRecording))
+
 type Modal = 'demo' | 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
 type Notice = { text: string; bad?: boolean }
 function App({ samples }: { samples: Trace[] }) {
   const [runs, setRuns] = useState(samples)
-  const [trace, setTrace] = useState(samples[0])
+  const [trace, setTrace] = useState(location.hash === '#restart' ? restartSample : samples[0])
   const [step, setStep] = useState(trace.events.length)
   const [speed, setSpeed] = useState(1)
   const [playing, setPlaying] = useState(false)
@@ -61,7 +64,8 @@ function App({ samples }: { samples: Trace[] }) {
   }
   useEffect(() => {
     const navigate = () => {
-      if (location.hash === '#demo') {
+      if (location.hash === '#restart') open(restartSample)
+      else if (location.hash === '#demo') {
         setPlaying(false)
         setModal('demo')
       } else setModal((old) => (old === 'demo' ? null : old))
@@ -87,6 +91,9 @@ function App({ samples }: { samples: Trace[] }) {
     setPlaying(true)
   }
   function open(t: Trace) {
+    if (location.hash === '#restart' && t.id !== restartSample.id && location.protocol !== 'file:') {
+      history.replaceState(null, '', location.pathname + location.search)
+    }
     show(null)
     setFollow(false)
     setTrace(t)
@@ -492,7 +499,15 @@ function App({ samples }: { samples: Trace[] }) {
             <Database size={13} />
             {hasServer ? 'Local server' : 'Runs in this tab'}
           </span>
-          <span>{playing ? 'Playing' : isSample ? 'Recorded example' : 'Export to keep a copy'}</span>
+          <span>
+            {playing
+              ? 'Playing'
+              : trace.id === restartSample.id
+                ? 'MongoDB recording'
+                : isSample
+                  ? 'Recorded example'
+                  : 'Export to keep a copy'}
+          </span>
           <span>SyncTape v0.1.0</span>
         </footer>
       </main>
@@ -554,7 +569,7 @@ function FileDrop() {
   )
 }
 const root = createRoot(document.getElementById('app')!)
-Promise.all([booking(), support(), recovery()])
+Promise.all([booking(), support(), recovery(), restartSample])
   .then((samples) => root.render(<App samples={samples} />))
   .catch(() =>
     root.render(

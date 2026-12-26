@@ -50,7 +50,8 @@
     "test:browser": "node tests/browser.mjs",
     "prepack": "npm run build",
     "format": "prettier --write sdk server src tests scripts examples",
-    "format:check": "prettier --check sdk server src tests scripts examples"
+    "format:check": "prettier --check sdk server src tests scripts examples",
+    "recovery": "node examples/restart.mjs"
   },
   "dependencies": {
     "mongodb": "^6.20.0"

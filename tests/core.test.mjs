@@ -27,6 +27,18 @@ test('the example JSON is a faithful copy of the SDK recording shown in the walk
   assert.deepEqual(example, fixture)
 })
 
+test('the bundled restart actually follows a checkpoint and reproduces the stale version', () => {
+  const recording = parseTrace(readFileSync(new URL('../examples/restart.json', import.meta.url), 'utf8'))
+  const { frames, conflicts } = replay(recording)
+  assert.equal(frames[2].event.kind, 'checkpoint')
+  assert.equal(frames[2].event.data.expected, 1)
+  assert.equal(frames[3].event.data.exitCode, 23)
+  assert.equal(frames[5].after.value.status, 'cancelled')
+  assert.equal(frames[7].basedOn, 2)
+  assert.equal(conflicts, 1)
+  assert.equal(finalStatus(branch(recording, { mode: 'guard', step: 0 })), 'cancelled')
+})
+
 test('unsafe schedule preserves causality, values and read provenance', () => {
   const result = replay(fixture)
   assert.equal(result.conflicts, 1)

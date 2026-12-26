@@ -34,10 +34,28 @@ jobs:
       - run: npm test
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017
+      - name: Restart a scheduler against MongoDB and compare both outcomes
+        run: npm run recovery
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017
+          SYNCTAPE_DIR: dist/recovery
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:browser
       - uses: actions/upload-artifact@v6
         with:
           name: synctape-offline
           path: dist/web/index.html
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: synctape-restart-traces
+          path: dist/recovery/exports/*/*.trace.json
+          if-no-files-found: error
+      - name: Package the tested SDK, CLI and viewer
+        run: npm pack --ignore-scripts --pack-destination dist
+      - uses: actions/upload-artifact@v6
+        with:
+          name: synctape-package
+          path: dist/*.tgz
           if-no-files-found: error

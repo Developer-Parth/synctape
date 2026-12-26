@@ -2,7 +2,7 @@
 
 **Find the read that led to a bad write.** SyncTape records how agents use shared memory. Replay a run, inspect each agent's last observation, and test what would happen if a stale write were rejected.
 
-[**Start the guided demo**](https://developer-parth.github.io/synctape/#demo) · [Open the debugger](https://developer-parth.github.io/synctape/) · [Download the offline viewer](https://github.com/Developer-Parth/synctape/raw/refs/heads/gh-pages/index.html) · [SDK and API guide](docs/recording.md) · [90-second walkthrough](docs/demo.md)
+[**Start the guided demo**](https://developer-parth.github.io/synctape/#demo) · [Replay a MongoDB restart](https://developer-parth.github.io/synctape/#restart) · [Open the debugger](https://developer-parth.github.io/synctape/) · [Download the offline viewer](https://github.com/Developer-Parth/synctape/raw/refs/heads/gh-pages/index.html) · [SDK and API guide](docs/recording.md) · [90-second walkthrough](docs/demo.md)
 
 [![Verify SyncTape](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml/badge.svg)](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-71e6c0)](LICENSE)
@@ -21,6 +21,14 @@ A scheduler reads a pending appointment. A support agent cancels it. The schedul
 4. Use **Runs → New recording** to construct your own incident on a phone or computer.
 
 The examples use scripted workers and fictional data. Playback applies recorded inputs. It never repeats a tool call, contacts a model or changes the original run.
+
+## See an actual process restart
+
+[Open the MongoDB recording](https://developer-parth.github.io/synctape/#restart). A scheduler saves a checkpoint and exits with code 23. Support cancels while the scheduler is down. A replacement process reads the saved version and tries to confirm anyway.
+
+Tap **Read #02** to inspect the original observation. Choose **1 conflict → Write #06** to see the cancellation. Tap **Replay with guard** to test the fix. The hosted viewer uses the [exported recording](examples/restart.json) and never connects to a database.
+
+To reproduce it directly on GitHub, open [Verify SyncTape](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml) and select a successful run. The **Restart a scheduler against MongoDB** step runs the experiment twice with separate processes. The `synctape-restart-traces` artifact contains both JSON files. Repository maintainers can also choose **Run workflow** on `main`.
 
 ## What ships
 
@@ -53,6 +61,8 @@ npm run live
 ```
 
 The first command deliberately permits one stale write in a fictional booking. The second uses the default guard. Scrubbing pauses live updates. Choose **Follow** to catch up.
+
+For the [worker restart example](examples/restart.mjs), run `npm run recovery`. It writes two new recordings to the configured store and exports JSON to the directory printed in the terminal. Set `MONGODB_URI` to a development database to use MongoDB. For the default file store, stop the local server first or use a separate `SYNCTAPE_DIR`.
 
 For a static viewer, open `dist/web/index.html` directly. It includes the application, fonts, icons and examples. Files opened in this mode stay in memory. Use **Export** before reloading.
 
