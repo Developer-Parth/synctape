@@ -1,0 +1,286 @@
+.offlineLink {
+  text-decoration: none;
+  color: var(--text);
+  justify-content: center;
+  font-size: 13px;
+}
+body:has(dialog.present[open]) {
+  overflow: hidden;
+}
+dialog.present {
+  margin: 0;
+  border: none;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  background: #0f1217;
+  overscroll-behavior: contain;
+}
+.present .dialogBody {
+  display: flex;
+  flex-direction: column;
+  max-width: 1020px;
+  margin: 0 auto;
+  min-height: 100%;
+  padding: max(env(safe-area-inset-top), 16px) clamp(16px, 5vw, 48px) max(env(safe-area-inset-bottom), 22px);
+}
+.present .dialogTitle {
+  margin: 0;
+}
+.present .dialogTitle h2 {
+  font-size: clamp(15px, 2vw, 19px);
+  letter-spacing: -0.03em;
+}
+.present .dialogTitle button {
+  width: 40px;
+  height: 40px;
+}
+.story {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.storyProgress {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 12px;
+}
+.storyProgress button {
+  flex: 1;
+  height: 28px;
+}
+.storyProgress button:after {
+  content: '';
+  height: 4px;
+  background: #363b44;
+  border-radius: 6px;
+  width: 100%;
+}
+.storyProgress button.lit:after {
+  background: var(--mint);
+}
+.storyProgress button:hover:after {
+  background: #d5e9e4;
+}
+.storyScene {
+  margin: auto 0;
+  padding: clamp(4px, 1.8vh, 22px) 0;
+}
+.storyMeta,
+.storyMeta span,
+.storyResult,
+.storyActions,
+.bookingCard div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.storyMeta {
+  font: clamp(12px, 1.7vw, 15px) var(--mono);
+  color: var(--mint);
+}
+.storyMeta span:last-child {
+  color: var(--dim);
+  gap: 6px;
+}
+.storyScene h3 {
+  margin: clamp(12px, 2.8vh, 24px) 0 14px;
+  font-size: clamp(30px, 5.5vw, 64px);
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  font-weight: 635;
+  text-wrap: balance;
+}
+.storyScene p {
+  max-width: 68ch;
+  color: var(--secondary);
+  font-size: clamp(15px, 2vw, 21px);
+  line-height: 1.52;
+  letter-spacing: -0.01em;
+}
+.storyVisual {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(6px, 2vw, 27px);
+  align-items: center;
+  margin: clamp(20px, 4vh, 38px) 0 16px;
+}
+.storyArrow {
+  color: var(--dim);
+  width: clamp(16px, 3vw, 28px);
+}
+.bookingCard {
+  --tone: #b9aaff;
+  background: var(--card);
+  background: color-mix(in srgb, var(--tone) 6%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--card));
+  border-radius: clamp(12px, 2vw, 20px);
+  color: var(--tone);
+  padding: clamp(10px, 3.25vw, 32px);
+}
+.bookingCard.cancelled {
+  --tone: var(--mint);
+}
+.bookingCard.confirmed {
+  --tone: var(--red);
+}
+.bookingCard code {
+  font-size: clamp(14px, 1.75vw, 18px);
+}
+.bookingCard span {
+  display: block;
+  margin: clamp(16px, 3vh, 30px) 0 5px;
+  color: var(--secondary);
+  font-size: clamp(11px, 1.7vw, 18px);
+}
+.bookingCard strong {
+  display: block;
+  font-weight: 600;
+  font-size: clamp(19px, 4.6vw, 48px);
+  letter-spacing: -0.05em;
+}
+.bookingCard strong::first-letter {
+  text-transform: uppercase;
+}
+.storyResult {
+  gap: 12px;
+  min-height: 46px;
+  color: var(--secondary);
+  font-size: clamp(14px, 1.85vw, 19px);
+  line-height: 1.42;
+}
+.storyResult button {
+  border: 1px solid #343a46;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 40px;
+  color: var(--text);
+  background: var(--card2);
+  font-size: 14px;
+}
+.storyResult i {
+  width: 32px;
+  height: 19px;
+  display: inline-flex;
+  align-items: center;
+  background: #555b64;
+  padding: 3px;
+  border-radius: 20px;
+}
+.storyResult i:before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: white;
+}
+.storyResult [aria-checked='true'] i {
+  background: var(--mint);
+  justify-content: flex-end;
+}
+.storyResult [aria-checked='true'] i:before {
+  background: #072e25;
+}
+.storyActions {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 20px;
+  gap: 10px;
+}
+.storyActions button {
+  min-height: 46px;
+  font-size: clamp(14px, 1.65vw, 16px);
+  padding: 0 clamp(14px, 2.5vw, 32px);
+}
+@media (max-width: 620px) {
+  .storyResult {
+    flex-direction: column;
+    align-items: start;
+    justify-content: start;
+  }
+  .storyResult button {
+    width: 100%;
+  }
+  .storyActions button:last-child {
+    min-width: 50%;
+  }
+  .bookingCard span {
+    min-height: 2.5em;
+    display: flex;
+    align-items: end;
+    text-wrap: balance;
+  }
+  .storyVisual {
+    gap: 6px;
+  }
+  .storyScene h3 {
+    font-size: clamp(27px, 8.2vw, 37px);
+  }
+}
+@media (max-height: 700px) {
+  .present .dialogBody {
+    padding-top: 8px;
+    padding-bottom: 12px;
+  }
+  .storyProgress {
+    margin: 0 0 4px;
+  }
+  .storyScene {
+    padding: 3px 0;
+  }
+  .storyVisual {
+    margin: 12px 0;
+  }
+  .storyScene h3 {
+    font-size: clamp(23px, 4.5vw, 37px);
+    margin: 8px 0;
+  }
+  .storyScene p {
+    font-size: 14px;
+  }
+  .bookingCard span {
+    margin-top: 8px;
+  }
+  .storyActions {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+}
+@media (min-width: 621px) and (min-height: 701px) and (max-height: 830px) {
+  .storyScene {
+    padding: 5px 0;
+  }
+  .storyScene h3 {
+    font-size: clamp(34px, 4.8vw, 50px);
+    margin: 12px 0;
+  }
+  .storyScene p {
+    font-size: clamp(16px, 1.8vw, 19px);
+  }
+  .storyVisual {
+    margin: 22px 0 16px;
+  }
+  .bookingCard {
+    padding: clamp(20px, 2.5vw, 25px);
+  }
+  .bookingCard span {
+    margin-top: 14px;
+  }
+  .storyActions {
+    margin-top: 12px;
+    padding-top: 15px;
+  }
+}
+@media (min-width: 375px) and (max-width: 620px) {
+  .bookingCard span {
+    font-size: 13px;
+  }
+  .bookingCard strong {
+    font-size: clamp(22px, 5.8vw, 28px);
+  }
+  .storyScene p {
+    font-size: 16px;
+  }
+}

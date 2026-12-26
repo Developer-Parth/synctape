@@ -28,9 +28,11 @@ import { Timeline } from './Timeline.js'
 import { Inspector, Log } from './Details.js'
 import { BranchForm, Compare, Dialog, Guide, Runs } from './Dialogs.js'
 import { download, duration, hasServer, time, useEventRef } from './types.js'
+import { Presentation } from './Presentation.js'
 import './app.css'
+import './presentation.css'
 
-type Modal = 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
+type Modal = 'demo' | 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
 type Notice = { text: string; bad?: boolean }
 function App({ samples }: { samples: Trace[] }) {
   const [runs, setRuns] = useState(samples)
@@ -38,7 +40,7 @@ function App({ samples }: { samples: Trace[] }) {
   const [step, setStep] = useState(trace.events.length)
   const [speed, setSpeed] = useState(1)
   const [playing, setPlaying] = useState(false)
-  const [modal, setModal] = useState<Modal>(null)
+  const [modal, setModal] = useState<Modal>(location.hash === '#demo' ? 'demo' : null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [dragging, setDragging] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -57,7 +59,20 @@ function App({ samples }: { samples: Trace[] }) {
     setPlaying(false)
     setStep(Math.max(0, Math.min(end, n)))
   }
+  useEffect(() => {
+    const navigate = () => {
+      if (location.hash === '#demo') {
+        setPlaying(false)
+        setModal('demo')
+      } else setModal((old) => (old === 'demo' ? null : old))
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
   function show(kind: Modal) {
+    if (modal === 'demo' && kind !== 'demo' && location.hash === '#demo' && location.protocol !== 'file:') {
+      history.replaceState(null, '', location.pathname + location.search)
+    }
     setPlaying(false)
     setModal(kind)
     setNotice(null)
@@ -499,6 +514,7 @@ function App({ samples }: { samples: Trace[] }) {
         <Dialog
           title={
             {
+              demo: 'SyncTape · Booking incident',
               runs: 'Runs',
               guide: 'Replay guide',
               branch: 'Branch run',
@@ -508,6 +524,7 @@ function App({ samples }: { samples: Trace[] }) {
           }
           close={() => show(null)}
           wide={modal === 'compare'}
+          present={modal === 'demo'}
         >
           {modal === 'runs' && (
             <Runs
@@ -520,7 +537,8 @@ function App({ samples }: { samples: Trace[] }) {
             />
           )}
           {modal === 'compose' && <Composer finish={add} />}
-          {modal === 'guide' && <Guide sample={samples[0]} />}
+          {modal === 'guide' && <Guide sample={samples[0]} present={() => show('demo')} />}
+          {modal === 'demo' && <Presentation sample={samples[0]} inspect={() => open(samples[0])} />}
           {modal === 'branch' && <BranchForm trace={trace} step={step} fork={fork} />}
           {modal === 'compare' && parent && <Compare parent={parent} child={trace} open={open} />}
         </Dialog>

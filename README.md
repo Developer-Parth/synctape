@@ -2,7 +2,7 @@
 
 **Find the read that led to a bad write.** SyncTape records how agents use shared memory. Replay a run, inspect each agent's last observation, and test what would happen if a stale write were rejected.
 
-[**Open the interactive demo**](https://developer-parth.github.io/synctape/) · [Download the offline viewer](https://github.com/Developer-Parth/synctape/raw/refs/heads/gh-pages/index.html) · [SDK and API guide](docs/recording.md) · [90-second walkthrough](docs/demo.md)
+[**Start the guided demo**](https://developer-parth.github.io/synctape/#demo) · [Open the debugger](https://developer-parth.github.io/synctape/) · [Download the offline viewer](https://github.com/Developer-Parth/synctape/raw/refs/heads/gh-pages/index.html) · [SDK and API guide](docs/recording.md) · [90-second walkthrough](docs/demo.md)
 
 [![Verify SyncTape](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml/badge.svg)](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-71e6c0)](LICENSE)
@@ -10,6 +10,8 @@
 [![The SyncTape viewer shows three agent lanes, a nine-event timeline and the exact write that overwrote a cancellation.](docs/replay.png)](https://developer-parth.github.io/synctape/)
 
 ## Try a failure in under a minute
+
+On a phone or projector, [start the five-step demo](https://developer-parth.github.io/synctape/#demo). On the last screen, toggle **Version check** to compare the same write twice. Choose **Inspect original** to investigate the trace.
 
 A scheduler reads a pending appointment. A support agent cancels it. The scheduler finishes a calendar check and confirms the appointment using its old copy.
 
@@ -92,6 +94,8 @@ node dist/server/cli.js check fixed.trace.json
 `check` exits with 0 for no unsafe writes, 1 for an applied conflict, and 2 for invalid input. Blocked attempts are reported separately. The [sample JSON](examples/booking.json) deliberately fails the unguarded check.
 
 ## Tests
+
+After building the app, run the following checks.
 
 ```sh
 npm test

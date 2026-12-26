@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -21,6 +21,11 @@ import { MongoClient } from 'mongodb'
 import { booking, recovery, support } from '../dist/sdk/scenarios.js'
 const fixture = await booking()
 const finalStatus = (trace) => replay(trace).memory.get('booking/1042').value.status
+
+test('the example JSON is a faithful copy of the SDK recording shown in the walkthrough', () => {
+  const example = parseTrace(readFileSync(new URL('../examples/booking.json', import.meta.url), 'utf8'))
+  assert.deepEqual(example, fixture)
+})
 
 test('unsafe schedule preserves causality, values and read provenance', () => {
   const result = replay(fixture)

@@ -4,9 +4,23 @@ A 90-second demonstration of a race between agents that share memory.
 
 ## Prepare
 
-Open [SyncTape](https://developer-parth.github.io/synctape/) on your phone. Keep a copy of the [standalone viewer](https://github.com/Developer-Parth/synctape/raw/refs/heads/gh-pages/index.html) for rooms with weak Wi-Fi. Choose **Runs → Cancelled booking** and set playback to 0.5×. All data is fictional.
+Open the [guided demo](https://developer-parth.github.io/synctape/#demo) on your phone or a projector. Keep a copy of the [standalone viewer](https://github.com/Developer-Parth/synctape/raw/refs/heads/gh-pages/index.html) for rooms with weak Wi-Fi. The book icon opens **Guide → Start guided demo** from the saved file. All data is fictional.
 
-## Show it
+## Present from your phone
+
+Tap **Next** or use the arrow keys. Each of the five screens reads the sample recording. Allow about 15 seconds per screen and leave 15 seconds to try the switch.
+
+1. **The incident**. Ask how an appointment could be confirmed 700 milliseconds after cancellation.
+2. **The read**. Point out that both records start at version 1.
+3. **The race**. Support has version 2. The scheduler still remembers version 1.
+4. **The overwrite**. Without a check, the scheduler saves a confirmation at version 3.
+5. **The fix**. Toggle **Version check** off, then on. The guarded branch blocks the stale write. The customer’s cancellation at version 2 survives.
+
+Select **Inspect original** to open the actual trace. For a technical audience, you can use the debugger directly with the script below.
+
+## Present from the debugger
+
+Start at [the original run](https://developer-parth.github.io/synctape/) and set playback to 0.5×.
 
 | Time | Action | What to say |
 | --- | --- | --- |

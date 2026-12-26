@@ -13,6 +13,7 @@ import {
   Laptop,
   Plus,
   Pencil,
+  Presentation,
   ShieldCheck,
   X,
 } from 'lucide-react'
@@ -25,11 +26,13 @@ export function Dialog({
   close,
   children,
   wide = false,
+  present = false,
 }: {
   title: string
   close: () => void
   children: ReactNode
   wide?: boolean
+  present?: boolean
 }) {
   const el = useRef<HTMLDialogElement>(null)
   const onClose = useEventRef(close)
@@ -49,7 +52,7 @@ export function Dialog({
   return (
     <dialog
       ref={el}
-      className={wide ? 'large' : ''}
+      className={present ? 'present' : wide ? 'large' : ''}
       aria-labelledby="modal-title"
       onClick={(e) => {
         if (e.target === el.current) close()
@@ -331,13 +334,17 @@ export function Runs({
   )
 }
 
-export function Guide({ sample }: { sample: Trace }) {
+export function Guide({ sample, present }: { sample: Trace; present: () => void }) {
   return (
     <div className="guide">
       <p>
         SyncTape replays what agents read, wrote and observed. Select a marker to see the state immediately
         after that event.
       </p>
+      <button className="primary wide" onClick={present}>
+        <Presentation />
+        Start guided demo
+      </button>
       <h3>Try the booking incident</h3>
       <ol>
         <li>
@@ -375,6 +382,12 @@ export function Guide({ sample }: { sample: Trace }) {
         <Download />
         Download sample JSON
       </button>
+      {!hasServer && /^https?:$/.test(location.protocol) && (
+        <a className="outline wide offlineLink" href={location.pathname} download="SyncTape.html">
+          <Download size={16} />
+          Download offline viewer
+        </a>
+      )}
     </div>
   )
 }

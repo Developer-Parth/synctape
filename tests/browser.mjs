@@ -163,6 +163,47 @@ try {
     check('Responsive replay at ' + width + 'px')
   }
 
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1280, 720],
+  ]) {
+    const demo = await open(width)
+    await demo.setViewportSize({ width, height })
+    await demo.goto(offline + '#demo')
+    await demo.getByRole('heading', { name: 'Why did a cancelled booking come back?' }).waitFor()
+    const dialog = demo.locator('dialog')
+    const cards = dialog.locator('.bookingCard strong')
+    const versionCheck = dialog.getByRole('switch', { name: 'Version check' })
+    for (let step = 1; step <= 5; step++) {
+      assert.equal(
+        await dialog.evaluate(
+          (el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1
+        ),
+        true,
+        'Presentation overflow at ' + width + ' step ' + step
+      )
+      if (step === 3) assert.deepEqual(await cards.allTextContents(), ['pending', 'cancelled'])
+      if (step === 2) await demo.keyboard.press('ArrowRight')
+      else if (step < 5) await click(demo, 'Next')
+    }
+    assert.deepEqual(await cards.allTextContents(), ['confirmed', 'cancelled'])
+    await versionCheck.click()
+    assert.deepEqual(await cards.allTextContents(), ['confirmed', 'confirmed'])
+    await versionCheck.click()
+    assert.deepEqual(await cards.allTextContents(), ['confirmed', 'cancelled'])
+    await click(demo, 'Inspect original')
+    await text(demo, 'Stale write detected')
+    await click(demo, 'Guide')
+    await click(demo, 'Start guided demo')
+    await click(demo, 'Show the fix')
+    await versionCheck.waitFor()
+    await demo.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'detached' })
+    await demo.close()
+    check('Guided presentation, keyboard and version switch at ' + width + 'px')
+  }
+
   const builder = await open(360)
   await click(builder, 'Runs')
   await click(builder, 'New recording')
