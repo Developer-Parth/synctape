@@ -3,13 +3,14 @@ import { createRoot } from 'react-dom/client'
 import { Activity, ArrowUpLeft, BookOpen, CheckCircle2, ChevronDown, Clock3, Columns2, Database, Download, FolderOpen, GitBranch, HardDrive, History, ListTree, ShieldCheck, TriangleAlert, Upload, Users, X } from 'lucide-react'
 import { MAX_BYTES, type Fork, type Trace, branch, parseTrace, replay } from '../sdk/index.js'
 import { booking, support, recovery } from '../sdk/scenarios.js'
+import { Composer } from './Composer.js'
 import { Timeline } from './Timeline.js'
 import { Inspector, Log } from './Details.js'
 import { BranchForm, Compare, Dialog, Guide, Runs } from './Dialogs.js'
 import { download, duration, hasServer, time, useEventRef } from './types.js'
 import './app.css'
 
-type Modal = 'runs'|'branch'|'compare'|'guide'|null
+type Modal = 'runs'|'branch'|'compare'|'guide'|'compose'|null
 type Notice = {text:string,bad?:boolean}
 function App({samples}:{samples:Trace[]}) {
   const [runs,setRuns]=useState(samples)
@@ -21,6 +22,8 @@ function App({samples}:{samples:Trace[]}) {
   const [notice,setNotice]=useState<Notice|null>(null)
   const [dragging,setDragging]=useState(false)
   const [saving,setSaving]=useState(false)
+  const [serverId,setServerId]=useState('')
+  const [follow,setFollow]=useState(false)
   const [showLog,setShowLog]=useState(false)
   const [tab,setTab]=useState<'detail'|'memory'>('detail')
   const file = useRef<HTMLInputElement>(null)
@@ -29,15 +32,16 @@ function App({samples}:{samples:Trace[]}) {
   const parent=runs.find(t=>t.id===trace.origin?.id)
   const agents=useMemo(()=>[...new Set(trace.events.map(e=>e.agent))],[trace])
   const end=frames.length
-  function select(n:number) {setPlaying(false); setStep(Math.max(0,Math.min(end,n)))}
+  function select(n:number) {setFollow(false);setPlaying(false); setStep(Math.max(0,Math.min(end,n)))}
   function show(kind:Modal) {setPlaying(false);setModal(kind);setNotice(null)}
   function toggle(){
+    setFollow(false)
     if(playing) {setPlaying(false);return}
     if(step===end) setStep(0)
     setPlaying(true)
   }
   function open(t:Trace) {
-    show(null); setTrace(t); setStep(t.events.length); setShowLog(false);setTab('detail')
+    show(null); setFollow(false); setTrace(t); setStep(t.events.length); setShowLog(false);setTab('detail')
   }
   function add(t:Trace) {
     if(!t.events.length) throw new Error('This run has no events yet.')
@@ -75,6 +79,8 @@ function App({samples}:{samples:Trace[]}) {
         JSON.stringify({...next,events:next.events.slice(0,existing.events.length)})===JSON.stringify(existing)){
         setRuns(old=>old.map(t=>t.id===id?next:t));open(next)
       } else add(next)
+      setServerId(id)
+      setFollow(true)
     } catch(err){setNotice({text:(err as Error).message,bad:true})}
   }
   async function save() {
@@ -82,10 +88,37 @@ function App({samples}:{samples:Trace[]}) {
     try {
       const res=await fetch('/api/runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(trace)})
       if(!res.ok)throw Error((await res.json()).error||'Could not save')
+      setServerId(trace.id)
       setNotice({text:'Saved on this server.'})
     } catch(err){setNotice({text:(err as Error).message,bad:true})}
     finally{setSaving(false)}
   }
+  useEffect(()=>{
+    if(!hasServer || !follow || serverId!==trace.id || modal)return
+    const ctrl=new AbortController()
+    let timer:number
+    async function refresh() {
+      try {
+        const r=await fetch('/api/runs/'+encodeURIComponent(serverId),{
+          signal:ctrl.signal,headers:{'If-None-Match':'"'+trace.events.length+'"'}
+        })
+        if(r.status===304){ timer=window.setTimeout(refresh,1000); return }
+        if(!r.ok)throw Error('Run unavailable. Following paused.')
+        const next=parseTrace(await r.text())
+        if(ctrl.signal.aborted)return
+        if(next.events.length<=trace.events.length ||
+          JSON.stringify({...next,events:next.events.slice(0,trace.events.length)})!==JSON.stringify(trace))
+          throw Error('Run history changed. Following paused.')
+        setRuns(old=>old.map(t=>t.id===serverId?next:t))
+        setTrace(next);setStep(next.events.length)
+      } catch(err){
+        if(ctrl.signal.aborted)return
+        setFollow(false);setNotice({text:(err as Error).message,bad:true})
+      }
+    }
+    timer=window.setTimeout(refresh,800)
+    return ()=>{ctrl.abort();window.clearTimeout(timer)}
+  },[serverId,trace,follow,modal])
   useEffect(()=>{
     if(!playing)return
     if(step>=end){setPlaying(false);return}
@@ -146,7 +179,10 @@ function App({samples}:{samples:Trace[]}) {
       <button className="switch" onClick={()=>show('runs')}><FolderOpen/>Runs<ChevronDown size={14}/></button>
       <div className="spacer"/>
       <button className="quiet" aria-label="Guide" title="Guide" onClick={()=>show('guide')}><BookOpen/><span>Guide</span></button>
-      {hasServer&&<button disabled={saving} className="quiet" aria-label="Save to server" title="Save to server" onClick={()=>void save()}><HardDrive/><span>Save</span></button>}
+      {hasServer&&serverId===trace.id&&<button className={follow?'quiet live':'quiet'} title={follow?'Pause live updates':'Follow live updates'}
+        aria-label={follow?'Pause live updates':'Follow live updates'} aria-pressed={follow} onClick={()=>{setPlaying(false);setFollow(!follow);setStep(end)}}>
+        <Activity/><span>{follow?'Following':'Follow'}</span></button>}
+      {hasServer&&serverId!==trace.id&&<button disabled={saving} className="quiet" aria-label="Save to server" title="Save to server" onClick={()=>void save()}><HardDrive/><span>Save</span></button>}
       <i className="divider compactHide"/>
       <button className="quiet" aria-label="Export trace" title="Export JSON" onClick={()=>download(trace)}><Download/><span>Export</span></button>
       <button className="outline import" aria-label="Import trace" title="Import JSON" onClick={loadFile}><Upload/><span>Import</span></button>
@@ -191,9 +227,10 @@ function App({samples}:{samples:Trace[]}) {
     {notice&&<div className={'notice '+(notice.bad?'bad':'')} role={notice.bad?'alert':'status'}>
       {notice.bad?<TriangleAlert/>:<CheckCircle2/>}{notice.text}<button aria-label="Dismiss" onClick={()=>setNotice(null)}><X/></button>
     </div>}
-    {modal&&<Dialog title={{runs:'Runs',guide:'Replay guide',branch:'Branch run',compare:'Compare outcomes'}[modal]}
+    {modal&&<Dialog title={{runs:'Runs',guide:'Replay guide',branch:'Branch run',compare:'Compare outcomes',compose:'New recording'}[modal]}
       close={()=>show(null)} wide={modal==='compare'}>
-      {modal==='runs'&&<Runs items={runs} active={trace} open={open} loadFile={loadFile} openRemote={id=>void openRemote(id)}/>}
+      {modal==='runs'&&<Runs compose={()=>show('compose')} items={runs} active={trace} open={open} loadFile={loadFile} openRemote={id=>void openRemote(id)}/>}
+      {modal==='compose'&&<Composer finish={add}/>}
       {modal==='guide'&&<Guide sample={samples[0]}/>}
       {modal==='branch'&&<BranchForm trace={trace} step={step} fork={fork}/>}
       {modal==='compare'&&parent&&<Compare parent={parent} child={trace} open={open}/>}

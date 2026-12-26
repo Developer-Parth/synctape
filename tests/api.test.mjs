@@ -46,3 +46,28 @@ test('API rejects malformed and cross-site traffic',async t=>{
   assert.equal((await post('/api/runs',{}, {'Content-Type':'text/plain'})).status,415)
   assert.equal((await post('/api/runs',{str:'a'.repeat(2097152)})).status,413)
 })
+
+test('separate agent workers share an HTTP run and can check for new revisions',async t=>{
+  const { HttpStore } = await import('@developer-parth/synctape/http')
+  const { Tape, replay } = await import('@developer-parth/synctape')
+  const api = createApi(new MemoryStore())
+  api.listen(0,'127.0.0.1')
+  await once(api,'listening')
+  t.after(()=>api.close())
+  const port = api.address().port
+  const store = new HttpStore(port)
+  const tape = await Tape.create({name:'Remote workers',store})
+  const other = await Tape.resume(new HttpStore(port),tape.id)
+  const url = 'http://127.0.0.1:'+port+'/api/runs/'+tape.id
+  const initial = await fetch(url)
+  await initial.json()
+  const headers={'If-None-Match':initial.headers.get('etag')}
+  assert.equal((await fetch(url,{headers})).status,304)
+  await Promise.all([tape.agent('A').write('x',7,{expected:0}),other.agent('B').write('x',4,{expected:0})])
+  const changed = await fetch(url,{headers})
+  assert.equal(changed.status,200)
+  assert.equal(replay(await changed.json()).blocked,1)
+  assert.equal((await store.list())[0].revision,2)
+  assert.equal(await store.get('missing'),undefined)
+  assert.throws(()=>new HttpStore(-1),RangeError)
+})

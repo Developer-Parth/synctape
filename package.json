@@ -9,6 +9,7 @@
   "files": ["dist/sdk", "dist/server", "dist/web", "docs", "examples", "LICENSE"],
   "exports": {
     ".": { "types": "./dist/sdk/index.d.ts", "import": "./dist/sdk/index.js" },
+    "./http": { "types": "./dist/sdk/http.d.ts", "import": "./dist/sdk/http.js" },
     "./mongo": { "types": "./dist/sdk/mongo.d.ts", "import": "./dist/sdk/mongo.js" },
     "./server": { "types": "./dist/server/api.d.ts", "import": "./dist/server/api.js" }
   },
@@ -20,6 +21,7 @@
     "build:web": "node scripts/build.mjs",
     "build": "npm run clean && npm run check && npm run build:sdk && npm run build:web",
     "start": "node dist/server/cli.js serve",
+    "live": "node examples/live.mjs",
     "demo": "node examples/booking.mjs",
     "test": "npm run build:sdk && node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",

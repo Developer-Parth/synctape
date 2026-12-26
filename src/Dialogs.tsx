@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Check, CheckCircle2, ChevronRight, CircleSlash, Database, Download, FileJson, GitBranch, History, Laptop, Pencil, ShieldCheck, X } from 'lucide-react'
+import { ArrowRight, Check, CheckCircle2, ChevronRight, CircleSlash, Database, Download, FileJson, GitBranch, History, Laptop, Plus, Pencil, ShieldCheck, X } from 'lucide-react'
 import { type Fork, type Mode, type Trace, type Json, type RunInfo, replay } from '../sdk/index.js'
 import { download, hasServer, pad, useEventRef } from './types.js'
 import { JsonBlock } from './Details.js'
@@ -95,7 +95,7 @@ export function Compare({parent,child,open}:{parent:Trace,child:Trace,open:(t:Tr
   </>
 }
 
-export function Runs({items,active,open,loadFile,openRemote}:{items:Trace[],active:Trace,open:(trace:Trace)=>void,loadFile:()=>void,openRemote:(id:string)=>void}) {
+export function Runs({items,active,open,loadFile,openRemote,compose}:{items:Trace[],active:Trace,open:(trace:Trace)=>void,loadFile:()=>void,openRemote:(id:string)=>void,compose:()=>void}) {
   const [remote,setRemote]=useState<RunInfo[]>([])
   const [failed,setFailed]=useState(false)
   useEffect(()=>{
@@ -108,6 +108,7 @@ export function Runs({items,active,open,loadFile,openRemote}:{items:Trace[],acti
   return <>
     <p className="description">Imported runs and changes stay in this tab. Export a trace to keep it after a reload.</p>
     <div className="runList">
+      <button className="newRun" onClick={compose}><Plus/>New recording</button>
       {items.map(t=>{
         const f = replay(t)
         const Icon=t.origin?GitBranch:FileJson
@@ -138,6 +139,7 @@ export function Guide({sample}:{sample:Trace}) {
     <p><kbd>Space</kbd> Play or pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> Step through events &nbsp; <kbd>Home</kbd> Start &nbsp; <kbd>End</kbd> Finish</p>
     <p>Playback compresses idle gaps longer than 2 seconds. Closely spaced markers shift for readability. The log shows the recorded offsets. Flow shows up to 12 nearby events.</p>
     <h3>Use your own data</h3>
+    <p>Try <b>Runs → New recording</b> to build a scenario in your browser. Open <b>Memory</b> and choose an agent to see if its last observation is stale.</p>
     <p>Use the TypeScript SDK or import a synctape/1 JSON file, up to 2 MiB and 2,000 events. A branch replays logged inputs. It never calls a model, sends a message or executes a tool.</p>
     <p className="privacy"><Laptop size={18}/> Files stay in memory unless you export them or explicitly save to a local server. Remove secrets and personal data before sharing.</p>
     <button className="outline wide" onClick={()=>download(sample)}><Download/>Download sample JSON</button>

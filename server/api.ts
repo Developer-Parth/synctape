@@ -63,7 +63,15 @@ export function createApi(store: Store, html?: string) {
         const [, id, action] = match
         const run = await store.get(id)
         if (!run) throw new RunNotFound()
-        if (!action && req.method === 'GET') return send(200, run)
+        if (!action && req.method === 'GET') {
+          const tag = '"' + run.events.length + '"'
+          res.setHeader('ETag',tag)
+          if (req.headers['if-none-match'] === tag) {
+            res.writeHead(304)
+            return res.end()
+          }
+          return send(200, run)
+        }
         if (req.method === 'POST' && action === 'events') {
           const { revision, event } = await body(req)
           if (revision !== run.events.length) throw new RevisionConflict()

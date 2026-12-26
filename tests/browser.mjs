@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
-import { MemoryStore, parseTrace, replay } from '@developer-parth/synctape'
+import { MemoryStore, parseTrace, replay, Tape } from '@developer-parth/synctape'
 import { createApi } from '@developer-parth/synctape/server'
 import { booking } from '../dist/sdk/scenarios.js'
 
@@ -144,6 +144,36 @@ try {
     check('Responsive replay at '+width+'px')
   }
 
+  const builder=await open(360)
+  await click(builder,'Runs')
+  await click(builder,'New recording')
+  const form=builder.locator('dialog')
+  await form.getByLabel('Run name').fill('Phone example')
+  await click(builder,'Add event')
+  await form.getByLabel('Agent',{exact:true}).fill('Agent B')
+  await form.getByLabel('Action',{exact:true}).selectOption('read')
+  await click(builder,'Add event')
+  await form.getByLabel('Action',{exact:true}).selectOption('write')
+  await form.getByLabel('Agent',{exact:true}).fill('Agent A')
+  await form.getByLabel('Value JSON').fill('{"status":"cancelled"}')
+  await click(builder,'Add event')
+  await form.getByLabel('Agent',{exact:true}).fill('Agent B')
+  await form.getByLabel('Value JSON').fill('{"status":"closed"}')
+  await form.getByLabel('On conflict').selectOption('overwrite')
+  await click(builder,'Add event')
+  await text(builder,'4 recorded')
+  await click(builder,'Undo last')
+  await text(builder,'3 recorded')
+  await click(builder,'Add event')
+  await click(builder,'Open replay')
+  await text(builder,'Phone example')
+  await text(builder,'Stale write detected')
+  await click(builder,'Replay with guard')
+  await text(builder,'Compare outcomes')
+  assert.match(await builder.locator('dialog').innerText(),/cancelled/)
+  await builder.close()
+  check('Create and correct a recording entirely on a phone viewport')
+
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
   const live=await open(1280,'http://127.0.0.1:'+server.address().port)
@@ -154,8 +184,17 @@ try {
   await click(live,'Runs')
   await live.getByText(remote.name,{exact:true}).click()
   await text(live,'Stale write blocked')
-  await live.close()
   check('Loopback server can persist and reopen SDK runs')
+  const writer=await Tape.resume(store,remote.id,()=>Date.parse(remote.startedAt)+5000)
+  await writer.agent('Support').note('Completed from another worker')
+  await live.getByRole('heading',{name:'Completed from another worker'}).waitFor()
+  await click(live,'Previous event')
+  await button(live,'Follow live updates').waitFor()
+  await writer.agent('Support').note('Another event')
+  await click(live,'Follow live updates')
+  await live.getByRole('heading',{name:'Another event'}).waitFor()
+  await live.close()
+  check('Following receives updates and pauses on manual inspection')
   assert.deepEqual(failures,[])
   console.log(checks,'browser checks passed.')
 } catch(err) {

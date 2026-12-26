@@ -126,6 +126,27 @@ export class Tape {
           guard: options.guard ?? true, title: options.title ?? 'Write ' + key }),
       tool: (title: string, input: Json, output: Json) =>
         this.append({ ...base, kind: 'tool', title, input, output }),
+      /** Only the explicit input and output projection enter the log. Never retry the operation. */
+      capture: async <T>(title: string, input: Json, execute: () => Promise<T>, summarize: (result: T) => Json) => {
+        const event = { ...base, kind: 'tool' as const, title, input, output: null }
+        validateEntry(event)
+        const logged = structuredClone(event)
+        const start = this.clock()
+        let result: T
+        try {
+          result = await execute()
+        } catch (cause) {
+          try {
+            await this.append({ ...logged, output: { ok: false, durationMs: Math.max(0,this.clock()-start) } })
+          } catch (recordingError) {
+            throw new AggregateError([cause, recordingError], 'Tool and recording both failed')
+          }
+          throw cause
+        }
+        const durationMs = Math.max(0,this.clock()-start)
+        await this.append({ ...logged, output: { ok: true, durationMs, result: summarize(result) } })
+        return result
+      },
       note: (title: string, data: Json = null) =>
         this.append({ ...base, kind: 'note', title, data }),
       checkpoint: (title: string, data: Json) =>

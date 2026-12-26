@@ -172,3 +172,16 @@ test('an agent can carry outdated knowledge even before the unsafe write', async
   assert.equal(observed(fixture,'Support',8).get(key).stale,false)
   assert.equal(observed(await booking(true),'Scheduler',9).get(key).stale,true)
 })
+test('tool capture projects output and omits thrown details without re-running work', async () => {
+  let calls=0
+  const t=await Tape.create({name:'Tool call'})
+  const agent=t.agent('Lookup')
+  const result=await agent.capture('Find',{},async()=>{ calls++; return {secret:'private',id:37} },o=>({id:o.id}))
+  assert.equal(result.secret,'private')
+  await assert.rejects(agent.capture('Retry',{},async()=>{calls++;throw new Error('private')},()=>null),/private/)
+  const run=await t.snapshot()
+  assert.equal(calls,2)
+  assert.deepEqual(run.events[0].output.result,{id:37})
+  assert.equal(run.events[1].output.ok,false)
+  assert.equal(JSON.stringify(run).includes('private'),false)
+})
