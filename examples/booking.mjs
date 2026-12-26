@@ -13,4 +13,6 @@ try {
     const last = frames.at(-1)
     console.log(trace.id, last.status, memory.get('booking/1042').value.status)
   }
-} finally { await client?.close() }
+} finally {
+  await client?.close()
+}

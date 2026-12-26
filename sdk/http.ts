@@ -16,16 +16,18 @@ export class HttpStore implements Store {
     return parseTrace(await res.text())
   }
   async list(): Promise<RunInfo[]> {
-    const res = await fetch(this.root, { redirect:'error' })
+    const res = await fetch(this.root, { redirect: 'error' })
     if (!res.ok) throw Error('Run list unavailable (' + res.status + ')')
-    return await res.json() as RunInfo[]
+    return (await res.json()) as RunInfo[]
   }
   async put(trace: Trace, previous?: number) {
     validateRevision(trace, previous)
     const create = previous === undefined
     const res = await fetch(create ? this.root : this.root + '/' + trace.id + '/events', {
-      method:'POST', headers:{'Content-Type':'application/json'}, redirect:'error',
-      body: JSON.stringify(create ? trace : {revision:previous,event:trace.events.at(-1)})
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      redirect: 'error',
+      body: JSON.stringify(create ? trace : { revision: previous, event: trace.events.at(-1) }),
     })
     await res.arrayBuffer()
     if (res.status === 409) throw new RevisionConflict()

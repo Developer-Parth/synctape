@@ -4,7 +4,12 @@ import { Tape, type Store } from './index.js'
 export async function booking(guard = false, store?: Store, id = guard ? 'booking-guarded' : 'booking-1042') {
   let now = Date.parse('2026-12-21T04:30:00.000Z')
   const clock = () => now
-  const tape = await Tape.create({ id, store, clock, name: guard ? 'Booking with guard' : 'Cancelled booking' })
+  const tape = await Tape.create({
+    id,
+    store,
+    clock,
+    name: guard ? 'Booking with guard' : 'Cancelled booking',
+  })
   const intake = tape.agent('Concierge')
   const confirmation = tape.agent('Scheduler')
   const cancel = tape.agent('Support')
@@ -24,10 +29,17 @@ export async function booking(guard = false, store?: Store, id = guard ? 'bookin
   now += 300
   const last = await cancel.read(key, 'Check request')
   now += 400
-  await cancel.write(key, { ...slot, status: 'cancelled' }, { expected: last.version, title: 'Cancel booking' })
+  await cancel.write(
+    key,
+    { ...slot, status: 'cancelled' },
+    { expected: last.version, title: 'Cancel booking' }
+  )
   now += 700
-  await confirmation.write(key, { ...slot, status: 'confirmed' },
-    { expected: held.version, guard, title: 'Confirm booking' })
+  await confirmation.write(
+    key,
+    { ...slot, status: 'confirmed' },
+    { expected: held.version, guard, title: 'Confirm booking' }
+  )
   return tape.snapshot()
 }
 
@@ -47,13 +59,25 @@ export async function support() {
   now += 440
   const previous = await reviewer.read('issue/37', 'Review suggestion')
   now += 440
-  await reviewer.write('issue/37', { state: 'open', label: 'regression' }, { expected: previous.version, title: 'Keep issue open' })
+  await reviewer.write(
+    'issue/37',
+    { state: 'open', label: 'regression' },
+    { expected: previous.version, title: 'Keep issue open' }
+  )
   now += 520
-  await draft.write('issue/37', { state: 'duplicate', reply: 'See #13' }, { expected: initial.version, title: 'Attach stale draft' })
+  await draft.write(
+    'issue/37',
+    { state: 'duplicate', reply: 'See #13' },
+    { expected: initial.version, title: 'Attach stale draft' }
+  )
   now += 410
   const fresh = await draft.read('issue/37', 'Refresh context')
   now += 410
-  await draft.write('draft/37', { reply: 'Can you share a reproduction?', sourceVersion: fresh.version }, { expected: 0, title: 'Save new draft' })
+  await draft.write(
+    'draft/37',
+    { reply: 'Can you share a reproduction?', sourceVersion: fresh.version },
+    { expected: 0, title: 'Save new draft' }
+  )
   return tape.snapshot()
 }
 
@@ -64,7 +88,7 @@ export async function recovery() {
   const editor = tape.agent('Editor')
   await worker.tool('Collect references', { topic: 'Lunar ice' }, { sources: ['A', 'B'] })
   now += 680
-  await worker.write('references', ['A','B'], { expected: 0, title: 'Store sources' })
+  await worker.write('references', ['A', 'B'], { expected: 0, title: 'Store sources' })
   now += 700
   await worker.checkpoint('Prepare handoff', { next: 'compose', reviewed: 2 })
   now += 1000
@@ -72,6 +96,10 @@ export async function recovery() {
   now += 300
   const refs = await editor.read('references', 'Recover sources')
   now += 800
-  await editor.write('report', { title: 'Water at the lunar poles', sources: refs.value ?? [] }, { expected: 0, title: 'Save outline' })
+  await editor.write(
+    'report',
+    { title: 'Water at the lunar poles', sources: refs.value ?? [] },
+    { expected: 0, title: 'Save outline' }
+  )
   return tape.snapshot()
 }

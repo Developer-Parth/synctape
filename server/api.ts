@@ -1,11 +1,24 @@
 import { createServer, type IncomingMessage } from 'node:http'
 import { readFileSync } from 'node:fs'
-import { branch, InvalidTrace, MAX_BYTES, RevisionConflict, RunNotFound, validateEntry, validateTrace } from '../sdk/index.js'
+import {
+  branch,
+  InvalidTrace,
+  MAX_BYTES,
+  RevisionConflict,
+  RunNotFound,
+  validateEntry,
+  validateTrace,
+} from '../sdk/index.js'
 import type { Fork, Store } from '../sdk/index.js'
 export { FileStore } from './file.js'
 
 class RequestError extends Error {
-  constructor(public code: number, message: string) { super(message) }
+  constructor(
+    public code: number,
+    message: string
+  ) {
+    super(message)
+  }
 }
 async function body(req: IncomingMessage) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json')
@@ -20,27 +33,34 @@ async function body(req: IncomingMessage) {
   try {
     const data: unknown = JSON.parse(Buffer.concat(buffers).toString())
     if (!data || Array.isArray(data) || typeof data !== 'object') throw new Error()
-    return data as Record<string,unknown>
-  } catch { throw new InvalidTrace('Expected a JSON object') }
+    return data as Record<string, unknown>
+  } catch {
+    throw new InvalidTrace('Expected a JSON object')
+  }
 }
 
 /** Local development server. No CORS, file path lookups or remote tools. */
 export function createApi(store: Store, html?: string) {
-  return createServer(async (req,res) => {
+  return createServer(async (req, res) => {
     const send = (status: number, json: unknown) => {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify(json))
     }
-    res.setHeader('Cache-Control','no-store')
-    res.setHeader('X-Content-Type-Options','nosniff')
-    res.setHeader('Referrer-Policy','no-referrer')
-    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+    )
     try {
       const host = req.headers.host ?? ''
       const port = req.socket.localPort
-      if (![ `localhost:${port}`, `127.0.0.1:${port}` ].includes(host)
-        || (req.headers.origin && req.headers.origin !== 'http://' + host)
-        || req.headers['sec-fetch-site'] === 'cross-site')
+      if (
+        ![`localhost:${port}`, `127.0.0.1:${port}`].includes(host) ||
+        (req.headers.origin && req.headers.origin !== 'http://' + host) ||
+        req.headers['sec-fetch-site'] === 'cross-site'
+      )
         return send(403, { error: 'Local requests only' })
       const path = (req.url ?? '').split('?')[0]
       if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
@@ -65,7 +85,7 @@ export function createApi(store: Store, html?: string) {
         if (!run) throw new RunNotFound()
         if (!action && req.method === 'GET') {
           const tag = '"' + run.events.length + '"'
-          res.setHeader('ETag',tag)
+          res.setHeader('ETag', tag)
           if (req.headers['if-none-match'] === tag) {
             res.writeHead(304)
             return res.end()

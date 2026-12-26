@@ -5,15 +5,38 @@
   "license": "MIT",
   "type": "module",
   "repository": "github:Developer-Parth/synctape",
-  "engines": { "node": ">=22.13" },
-  "files": ["dist/sdk", "dist/server", "dist/web", "docs", "examples", "LICENSE"],
-  "exports": {
-    ".": { "types": "./dist/sdk/index.d.ts", "import": "./dist/sdk/index.js" },
-    "./http": { "types": "./dist/sdk/http.d.ts", "import": "./dist/sdk/http.js" },
-    "./mongo": { "types": "./dist/sdk/mongo.d.ts", "import": "./dist/sdk/mongo.js" },
-    "./server": { "types": "./dist/server/api.d.ts", "import": "./dist/server/api.js" }
+  "engines": {
+    "node": ">=22.13"
   },
-  "bin": { "synctape": "./dist/server/cli.js" },
+  "files": [
+    "dist/sdk",
+    "dist/server",
+    "dist/web",
+    "docs",
+    "examples",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/sdk/index.d.ts",
+      "import": "./dist/sdk/index.js"
+    },
+    "./http": {
+      "types": "./dist/sdk/http.d.ts",
+      "import": "./dist/sdk/http.js"
+    },
+    "./mongo": {
+      "types": "./dist/sdk/mongo.d.ts",
+      "import": "./dist/sdk/mongo.js"
+    },
+    "./server": {
+      "types": "./dist/server/api.d.ts",
+      "import": "./dist/server/api.js"
+    }
+  },
+  "bin": {
+    "synctape": "./dist/server/cli.js"
+  },
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "check": "tsc --noEmit",
@@ -25,7 +48,9 @@
     "demo": "node examples/booking.mjs",
     "test": "npm run build:sdk && node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "format": "prettier --write sdk server src tests scripts examples",
+    "format:check": "prettier --check sdk server src tests scripts examples"
   },
   "dependencies": {
     "mongodb": "^6.20.0"
@@ -40,6 +65,7 @@
     "esbuild": "^0.27.0",
     "lucide-react": "^0.562.0",
     "playwright": "^1.57.0",
+    "prettier": "^3.10.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "typescript": "~5.9.3"

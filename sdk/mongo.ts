@@ -19,14 +19,18 @@ export class MongoStore implements Store {
     return doc ? parseTrace(doc.json) : undefined
   }
   async list() {
-    return this.runs.find({}, { projection: { _id: 0, json: 0 } }).sort({ startedAt: -1 }).toArray() as Promise<RunInfo[]>
+    return this.runs
+      .find({}, { projection: { _id: 0, json: 0 } })
+      .sort({ startedAt: -1 })
+      .toArray() as Promise<RunInfo[]>
   }
   async put(trace: Trace, previous?: number) {
     validateRevision(trace, previous)
     const record = { _id: trace.id, ...describe(trace), json: JSON.stringify(trace) }
     if (previous === undefined) {
-      try { await this.runs.insertOne(record) }
-      catch (error) {
+      try {
+        await this.runs.insertOne(record)
+      } catch (error) {
         if ((error as { code?: number }).code === 11000) throw new RevisionConflict()
         throw error
       }

@@ -8,13 +8,21 @@ export interface RunInfo {
   startedAt: string
   revision: number
 }
-export const describe = (t: Trace): RunInfo =>
-  ({ id: t.id, name: t.name, startedAt: t.startedAt, revision: t.events.length })
+export const describe = (t: Trace): RunInfo => ({
+  id: t.id,
+  name: t.name,
+  startedAt: t.startedAt,
+  revision: t.events.length,
+})
 export class RevisionConflict extends Error {
-  constructor() { super('The run already exists or another writer updated it. Reload before retrying.') }
+  constructor() {
+    super('The run already exists or another writer updated it. Reload before retrying.')
+  }
 }
 export class RunNotFound extends Error {
-  constructor() { super('Run not found') }
+  constructor() {
+    super('Run not found')
+  }
 }
 
 /** put with no revision is insert-only. Otherwise append exactly one event to that revision. */
@@ -25,15 +33,20 @@ export interface Store {
 }
 export function validateRevision(trace: Trace, previous?: number) {
   validateTrace(trace)
-  if (previous !== undefined && (!Number.isSafeInteger(previous) || previous < 0 || previous + 1 !== trace.events.length))
+  if (
+    previous !== undefined &&
+    (!Number.isSafeInteger(previous) || previous < 0 || previous + 1 !== trace.events.length)
+  )
     throw new RevisionConflict()
 }
 
 export class MemoryStore implements Store {
   private runs = new Map<string, Trace>()
-  async get(id: string) { return structuredClone(this.runs.get(id)) }
+  async get(id: string) {
+    return structuredClone(this.runs.get(id))
+  }
   async list() {
-    return [...this.runs.values()].map(describe).sort((a,b) => b.startedAt.localeCompare(a.startedAt))
+    return [...this.runs.values()].map(describe).sort((a, b) => b.startedAt.localeCompare(a.startedAt))
   }
   async put(t: Trace, previous?: number) {
     validateRevision(t, previous)
@@ -57,9 +70,18 @@ export interface WriteOptions {
 }
 
 export class Tape {
-  private constructor(readonly id: string, private store: Store, private clock: () => number) {}
+  private constructor(
+    readonly id: string,
+    private store: Store,
+    private clock: () => number
+  ) {}
 
-  static async create({ name, id = crypto.randomUUID(), store = new MemoryStore(), clock = Date.now }: OpenOptions) {
+  static async create({
+    name,
+    id = crypto.randomUUID(),
+    store = new MemoryStore(),
+    clock = Date.now,
+  }: OpenOptions) {
     const trace: Trace = { format: FORMAT, id, name, startedAt: new Date(clock()).toISOString(), events: [] }
     validateTrace(trace)
     await store.put(trace)
@@ -122,12 +144,24 @@ export class Tape {
         return { version: frame.before?.version ?? 0, value: frame.before?.value, step: frame.step }
       },
       write: (key: string, value: Json, options: WriteOptions) =>
-        this.append({ ...base, kind: 'write', key, value, expected: options.expected,
-          guard: options.guard ?? true, title: options.title ?? 'Write ' + key }),
+        this.append({
+          ...base,
+          kind: 'write',
+          key,
+          value,
+          expected: options.expected,
+          guard: options.guard ?? true,
+          title: options.title ?? 'Write ' + key,
+        }),
       tool: (title: string, input: Json, output: Json) =>
         this.append({ ...base, kind: 'tool', title, input, output }),
       /** Only the explicit input and output projection enter the log. Never retry the operation. */
-      capture: async <T>(title: string, input: Json, execute: () => Promise<T>, summarize: (result: T) => Json) => {
+      capture: async <T>(
+        title: string,
+        input: Json,
+        execute: () => Promise<T>,
+        summarize: (result: T) => Json
+      ) => {
         const event = { ...base, kind: 'tool' as const, title, input, output: null }
         validateEntry(event)
         const logged = structuredClone(event)
@@ -137,20 +171,21 @@ export class Tape {
           result = await execute()
         } catch (cause) {
           try {
-            await this.append({ ...logged, output: { ok: false, durationMs: Math.max(0,this.clock()-start) } })
+            await this.append({
+              ...logged,
+              output: { ok: false, durationMs: Math.max(0, this.clock() - start) },
+            })
           } catch (recordingError) {
             throw new AggregateError([cause, recordingError], 'Tool and recording both failed')
           }
           throw cause
         }
-        const durationMs = Math.max(0,this.clock()-start)
+        const durationMs = Math.max(0, this.clock() - start)
         await this.append({ ...logged, output: { ok: true, durationMs, result: summarize(result) } })
         return result
       },
-      note: (title: string, data: Json = null) =>
-        this.append({ ...base, kind: 'note', title, data }),
-      checkpoint: (title: string, data: Json) =>
-        this.append({ ...base, kind: 'checkpoint', title, data })
+      note: (title: string, data: Json = null) => this.append({ ...base, kind: 'note', title, data }),
+      checkpoint: (title: string, data: Json) => this.append({ ...base, kind: 'checkpoint', title, data }),
     }
   }
 }
