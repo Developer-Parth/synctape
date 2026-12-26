@@ -1,30 +1,112 @@
 # SyncTape
 
-A TypeScript recorder and visual debugger for shared memory in multi-agent applications.
+**Find the read that led to a bad write.** SyncTape records how agents use shared memory. Replay a run, inspect each agent's last observation, and test what would happen if a stale write were rejected.
 
-A scheduler reads a pending appointment. Support cancels it. The scheduler returns with an old copy and confirms it anyway. SyncTape shows the read, the intervening change and the bad write. Replay the same inputs with a version check to see what would have changed.
+[**Open the interactive demo**](https://developer-parth.github.io/synctape/) · [Download the offline viewer](https://github.com/Developer-Parth/synctape/raw/refs/heads/gh-pages/index.html) · [SDK and API guide](docs/recording.md) · [90-second walkthrough](docs/demo.md)
 
-## Run locally
+[![Verify SyncTape](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml/badge.svg)](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-71e6c0)](LICENSE)
 
-Use Node.js 22.13 or newer.
+[![The SyncTape viewer shows three agent lanes, a nine-event timeline and the exact write that overwrote a cancellation.](docs/replay.png)](https://developer-parth.github.io/synctape/)
+
+## Try a failure in under a minute
+
+A scheduler reads a pending appointment. A support agent cancels it. The scheduler finishes a calendar check and confirms the appointment using its old copy.
+
+1. Open the [demo](https://developer-parth.github.io/synctape/) and select **Read #03** in the inspector. The scheduler read version 1.
+2. Select **1 conflict**, then **Write #08**. Select **Memory → Scheduler**. Compare the scheduler's pending booking with the cancelled value now in storage.
+3. Tap **Replay with guard**. The original ends at version 3, confirmed. The branch rejects the outdated write and stays at version 2, cancelled.
+4. Use **Runs → New recording** to construct your own incident on a phone or computer.
+
+The examples use scripted workers and fictional data. Playback applies recorded inputs. It never repeats a tool call, contacts a model or changes the original run.
+
+## What ships
+
+| Component | Purpose |
+| --- | --- |
+| Timeline and flow graph | Scrub an ordered log, filter by agent, and jump to prior reads and writes. |
+| Memory inspector | Compare the shared value with the last value an agent read or successfully wrote. |
+| Branches | Enable guards, omit a write, substitute JSON or start a new continuation from a checkpoint. |
+| TypeScript SDK | Instrument work across agent frameworks with a common event format. |
+| Local server | Watch a run as workers append events. Use files on disk or a MongoDB collection. |
+| CLI | Check traces in CI, inspect incidents or generate a guarded branch. |
+
+## Run from source
+
+Use Node.js 22.13 or newer and npm. The test workflow uses Node 24.
 
 ```sh
+git clone https://github.com/Developer-Parth/synctape.git
+cd synctape
 npm ci
 npm run build
 npm start
 ```
 
-Open [the local viewer](http://127.0.0.1:4317) or open `dist/web/index.html` directly for offline use. Choose **Replay with guard** on the booking example to compare the stored outcomes. Only the loopback server exposes the storage API.
+Open [the local viewer](http://127.0.0.1:4317). In a second terminal, run the example and choose the new run under **Runs → Local server**.
 
-## Test
+```sh
+npm run live -- --unsafe
+npm run live
+```
+
+The first command deliberately permits one stale write in a fictional booking. The second uses the default guard. Scrubbing pauses live updates. Choose **Follow** to catch up.
+
+For a static viewer, open `dist/web/index.html` directly. It includes the application, fonts, icons and examples. Files opened in this mode stay in memory. Use **Export** before reloading.
+
+## Record your own agents
+
+After building, run this as an ES module from the repository, or [install a local package](docs/recording.md#install-the-sdk).
+
+```js
+import { Tape, replay } from '@developer-parth/synctape'
+import { writeFile } from 'node:fs/promises'
+
+const tape = await Tape.create({ name: 'Shared ticket' })
+const reviewer = tape.agent('Reviewer')
+const bot = tape.agent('Triage')
+
+await reviewer.write('ticket', 'open', { expected: 0 })
+const cached = await bot.read('ticket')
+await reviewer.write('ticket', 'closed', { expected: 1 })
+
+const attempt = await bot.write('ticket', 'assigned', { expected: cached.version })
+console.log(attempt.status)  // blocked
+
+const trace = await tape.snapshot()
+console.log(replay(trace).memory.get('ticket').value)  // closed
+await writeFile('ticket.trace.json', JSON.stringify(trace))
+```
+
+Import the file into the viewer. For another process, pass an [HTTP or MongoDB store](docs/recording.md#choose-a-store) to `Tape.create`. The guard covers writes performed through the SDK. An outside system needs its own version check before any external side effect.
+
+## Command line
+
+```sh
+node dist/server/cli.js demo > booking.trace.json
+node dist/server/cli.js inspect booking.trace.json
+node dist/server/cli.js guard booking.trace.json > fixed.trace.json
+node dist/server/cli.js check fixed.trace.json
+```
+
+`check` exits with 0 for no unsafe writes, 1 for an applied conflict, and 2 for invalid input. Blocked attempts are reported separately. The [sample JSON](examples/booking.json) deliberately fails the unguarded check.
+
+## Tests
 
 ```sh
 npm test
-npm run demo
+npx playwright install --only-shell chromium
+npm run test:browser
 ```
 
-Set `MONGODB_URI` to a development MongoDB database to include the multi-client integration test. Without it, the local server uses `.synctape/` in a single Node.js process. Keep real secrets and personal data out of recordings.
+Set `MONGODB_URI` to a development database to run the MongoDB integration test. CI runs it in a temporary MongoDB 7 service. The browser checks use the built viewer and local server. See [contributing](CONTRIBUTING.md) for details.
 
-## License
+## Scope and privacy
 
-[MIT](LICENSE)
+- A trace holds up to 2 MiB, 2,000 events and 32 distinct agents. Each run has its own memory.
+- The inspector shows observations explicitly recorded through the SDK. Private model reasoning is outside the trace.
+- A replay uses the original order, inputs and expected versions. A different decision by an external agent would require a new recording.
+- Trace files are plain JSON. Keep personal information, credentials and confidential tool results out of them. Review exports before sharing.
+- The local API is intended for a trusted machine. Keep it on loopback.
+
+[MIT license](LICENSE) · [Trace format](docs/format.md) · [Project map](docs/recording.md#project-map)

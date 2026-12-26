@@ -1,0 +1,69 @@
+{
+  "format": "synctape/1",
+  "id": "booking-1042",
+  "name": "Cancelled booking",
+  "startedAt": "2026-12-21T04:30:00.000Z",
+  "events": [
+    {
+      "agent": "Concierge",
+      "at": 0,
+      "kind": "note",
+      "title": "Booking requested",
+      "data": { "request": "Book Friday at 2:30 PM", "id": 1042 }
+    },
+    {
+      "agent": "Concierge",
+      "at": 350,
+      "kind": "write",
+      "key": "booking/1042",
+      "value": { "slot": "14:30", "day": "Friday", "status": "pending" },
+      "expected": 0,
+      "guard": true,
+      "title": "Create booking"
+    },
+    { "agent": "Scheduler", "at": 800, "kind": "read", "key": "booking/1042", "title": "Read pending slot" },
+    {
+      "agent": "Scheduler",
+      "at": 1150,
+      "kind": "tool",
+      "title": "Check calendar",
+      "input": { "slot": "14:30", "day": "Friday" },
+      "output": { "available": true, "hold": "H-32" }
+    },
+    {
+      "agent": "Concierge",
+      "at": 1650,
+      "kind": "checkpoint",
+      "title": "Save progress",
+      "data": { "next": "resolve", "booking": 1042 }
+    },
+    {
+      "agent": "Support",
+      "at": 2000,
+      "kind": "note",
+      "title": "Cancellation received",
+      "data": { "request": "Please cancel my appointment." }
+    },
+    { "agent": "Support", "at": 2300, "kind": "read", "key": "booking/1042", "title": "Check request" },
+    {
+      "agent": "Support",
+      "at": 2700,
+      "kind": "write",
+      "key": "booking/1042",
+      "value": { "slot": "14:30", "day": "Friday", "status": "cancelled" },
+      "expected": 1,
+      "guard": true,
+      "title": "Cancel booking"
+    },
+    {
+      "agent": "Scheduler",
+      "at": 3400,
+      "kind": "write",
+      "key": "booking/1042",
+      "value": { "slot": "14:30", "day": "Friday", "status": "confirmed" },
+      "expected": 1,
+      "guard": false,
+      "title": "Confirm booking"
+    }
+  ]
+}

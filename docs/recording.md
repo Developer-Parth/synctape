@@ -1,0 +1,158 @@
+# Recording and storage
+
+## Install the SDK
+
+To work inside this repository, use `npm ci` and `npm run build`. The examples import the package by its own name. For a separate Node.js project, build a local package in the cloned repository.
+
+```sh
+npm ci
+npm pack
+```
+
+In your own project, install the resulting archive by path and use ES modules.
+
+```sh
+npm install ../synctape/developer-parth-synctape-0.1.0.tgz
+npx synctape serve
+```
+
+The package includes the compiled JavaScript, TypeScript declarations, local API, command line, examples and standalone viewer. Installation from an archive works without a public npm release.
+
+## Choose a store
+
+| Store | Use case | Persistence |
+| --- | --- | --- |
+| `MemoryStore` | Unit tests and one-off traces | In the current process |
+| `FileStore` | One local server | One JSON file per run, replaced atomically |
+| `HttpStore` | Several workers on one computer | Through the local server's backing store |
+| `MongoStore` | Concurrent workers across processes | One bounded document per run |
+
+The SDK defaults to in-memory storage. The server defaults to a local directory called `.synctape/`. Only one process should write to a file directory. Use HTTP clients to share the running server or use MongoDB directly.
+
+### Local workers
+
+Run `npm start` in the repository. In another process, supply an HTTP store to the SDK.
+
+```js
+import { Tape } from '@developer-parth/synctape'
+import { HttpStore } from '@developer-parth/synctape/http'
+
+const store = new HttpStore(4317)
+const tape = await Tape.create({ name: 'Review queue', store })
+await tape.agent('Worker').note('Queue ready', { count: 3 })
+console.log(tape.id)
+```
+
+Open **Runs → Local server** in the [local viewer](http://127.0.0.1:4317) and select the run. The viewer checks for new revisions about once per second. Press an arrow key to pause and inspect the log. Select **Follow** to return to the latest event. A static HTML file has no server connection.
+
+### MongoDB
+
+Start a disposable local database with Docker if needed.
+
+```sh
+docker run --rm --name synctape-dev -p 127.0.0.1:27017:27017 mongo:7.0
+```
+
+Use another terminal to start the app. Keep connection strings with credentials in your local environment.
+
+```sh
+export MONGODB_URI=mongodb://127.0.0.1:27017
+export MONGODB_DB=synctape
+npm start
+```
+
+Run `npm run live` in a third terminal. It writes through HTTP to the active server. To use MongoDB from a worker directly, install the `mongodb` driver in that worker and connect to the same database.
+
+```js
+import { MongoClient } from 'mongodb'
+import { MongoStore } from '@developer-parth/synctape/mongo'
+import { Tape } from '@developer-parth/synctape'
+
+const client = new MongoClient(process.env.MONGODB_URI)
+try {
+  await client.connect()
+  const db = client.db(process.env.MONGODB_DB || 'synctape')
+  const store = new MongoStore(db)
+  const t = await Tape.create({ name: 'Stock check', store })
+  const agent = t.agent('Inventory')
+  await agent.write('quantity', 2, { expected: 0 })
+  await agent.checkpoint('Count saved', { next: 'notify', order: 42 })
+  console.log(t.id)
+} finally {
+  await client.close()
+}
+```
+
+The default collection is `synctape_runs`. SyncTape stores a revision and a JSON string containing the trace. Every append uses a conditional single-document replacement on the run ID and revision. A concurrent writer that loses this race reloads the run and tries the append again, up to 15 retries. The agent's original expected key version remains unchanged.
+
+These are two distinct checks. The revision protects the log from lost events. The key version protects the shared value from a stale decision. A guard in SyncTape cannot roll back a separate application database or an already-sent message.
+
+## Capture tools and resume work
+
+```js
+const agent = tape.agent('Calendar')
+const result = await agent.capture(
+  'Check slot',
+  { slot: '14:30' },
+  async () => ({ available: true, internalNotes: 'Excluded from the trace' }),
+  response => ({ available: response.available })
+)
+console.log(result.available)
+await agent.checkpoint('Slot checked', { next: 'reserve', id: 'slot-32' })
+```
+
+The second argument is the exact input to log. The last function chooses the recorded output. The caller receives the original result. An exception records failure and elapsed time without including the exception text. If writing the log fails after the tool succeeds, the external operation may already have happened. Use an idempotency key for tools with side effects. Avoid blindly retrying them.
+
+After a restart, reopen the store and use the previously saved ID.
+
+```js
+const restored = await Tape.resume(store, runId)
+const checkpoint = await restored.lastCheckpoint('Calendar')
+if (checkpoint) {
+  console.log(checkpoint.data)
+  const alternative = await restored.fork({ mode: 'resume', step: checkpoint.step })
+  await alternative.agent('Calendar').note('Continuation started')
+}
+```
+
+The checkpoint holds application data. Your worker decides which work to resume. It should also inspect events after the checkpoint if any. The recorder cannot restore an arbitrary process, reconstruct an unlogged action or provide exactly-once delivery to external services.
+
+## HTTP API
+
+The server listens on `127.0.0.1`. It has no user authentication. Keep it private and use a trusted local machine. Requests use JSON. POST bodies need the `application/json` content type. A stored run ID cannot be overwritten through import.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | `/api/health` | Liveness response |
+| GET | `/api/runs` | Run metadata and revisions |
+| POST | `/api/runs` | Insert a [trace](format.md) and return it with 201 |
+| GET | `/api/runs/{id}` | Whole trace with a revision ETag. An unchanged conditional request yields 304 |
+| POST | `/api/runs/{id}/events` | Append a JSON object containing `revision` and `event` |
+| POST | `/api/runs/{id}/branches` | Save a child with `mode`, `step` and optional `id`, `name`, `value` |
+
+Revision is the current number of events. An outdated append returns 409. Reload the current trace before deciding how to continue. Validation errors return 400. Missing runs return 404. Oversized bodies return 413.
+
+### Import the included incident
+
+```sh
+curl -H 'Content-Type: application/json' --data-binary @examples/booking.json http://127.0.0.1:4317/api/runs
+curl -H 'Content-Type: application/json' --data '{"mode":"guard","step":9}' http://127.0.0.1:4317/api/runs/booking-1042/branches
+```
+
+### Environment
+
+| Variable | Default | Scope |
+| --- | --- | --- |
+| `PORT` | `4317` | Server and live example |
+| `SYNCTAPE_DIR` | `.synctape` | Local files when MongoDB is disabled |
+| `MONGODB_URI` | Unset | Server, direct booking example and optional integration test |
+| `MONGODB_DB` | `synctape` | Server and booking example. Tests use an isolated collection in `synctape_test` |
+| `CHROMIUM_PATH` | Playwright default | Optional local browser test override |
+
+## Project map
+
+- [Trace engine](../sdk/trace.ts) defines validation, replay, observations and branch semantics.
+- [Recorder](../sdk/index.ts) handles read and write events, tool capture and checkpoints.
+- [Server](../server/api.ts) serves the viewer and local JSON endpoints.
+- [Viewer](../src/App.tsx) renders recordings and follows live updates.
+- [Browser tests](../tests/browser.mjs) exercise the packaged file and server.
