@@ -23,27 +23,34 @@ import {
 } from 'lucide-react'
 import { MAX_BYTES, type Fork, type Trace, branch, parseTrace, replay } from '../sdk/index.js'
 import { booking, support, recovery } from '../sdk/scenarios.js'
+import guardedRecording from '../examples/restart-guarded.json' with { type: 'json' }
 import restartRecording from '../examples/restart.json' with { type: 'json' }
 import { Composer } from './Composer.js'
 import { Timeline } from './Timeline.js'
 import { Inspector, Log } from './Details.js'
-import { BranchForm, Compare, Dialog, Guide, Runs } from './Dialogs.js'
+import { Compare, PairPicker } from './Compare.js'
+import { BranchForm, Dialog, Guide, Runs } from './Dialogs.js'
 import { download, duration, hasServer, time, useEventRef } from './types.js'
 import { Presentation } from './Presentation.js'
 import './app.css'
 import './presentation.css'
 
+const protectedSample = parseTrace(JSON.stringify(guardedRecording))
 const restartSample = parseTrace(JSON.stringify(restartRecording))
 
-type Modal = 'demo' | 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
+type Modal = 'pair' | 'demo' | 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
 type Notice = { text: string; bad?: boolean }
 function App({ samples }: { samples: Trace[] }) {
   const [runs, setRuns] = useState(samples)
-  const [trace, setTrace] = useState(location.hash === '#restart' ? restartSample : samples[0])
+  const [trace, setTrace] = useState(
+    ['#restart', '#compare'].includes(location.hash) ? restartSample : samples[0]
+  )
   const [step, setStep] = useState(trace.events.length)
   const [speed, setSpeed] = useState(1)
   const [playing, setPlaying] = useState(false)
-  const [modal, setModal] = useState<Modal>(location.hash === '#demo' ? 'demo' : null)
+  const [modal, setModal] = useState<Modal>(
+    location.hash === '#compare' ? 'pair' : location.hash === '#demo' ? 'demo' : null
+  )
   const [notice, setNotice] = useState<Notice | null>(null)
   const [dragging, setDragging] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -65,16 +72,23 @@ function App({ samples }: { samples: Trace[] }) {
   useEffect(() => {
     const navigate = () => {
       if (location.hash === '#restart') open(restartSample)
-      else if (location.hash === '#demo') {
+      else if (location.hash === '#compare') {
+        open(restartSample)
+        setModal('pair')
+      } else if (location.hash === '#demo') {
         setPlaying(false)
         setModal('demo')
-      } else setModal((old) => (old === 'demo' ? null : old))
+      } else setModal((old) => (old === 'demo' || old === 'pair' ? null : old))
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
   function show(kind: Modal) {
-    if (modal === 'demo' && kind !== 'demo' && location.hash === '#demo' && location.protocol !== 'file:') {
+    if (
+      ((modal === 'demo' && kind !== 'demo' && location.hash === '#demo') ||
+        (modal === 'pair' && kind !== 'pair' && location.hash === '#compare')) &&
+      location.protocol !== 'file:'
+    ) {
       history.replaceState(null, '', location.pathname + location.search)
     }
     setPlaying(false)
@@ -90,14 +104,14 @@ function App({ samples }: { samples: Trace[] }) {
     if (step === end) setStep(0)
     setPlaying(true)
   }
-  function open(t: Trace) {
+  function open(t: Trace, at = t.events.length) {
     if (location.hash === '#restart' && t.id !== restartSample.id && location.protocol !== 'file:') {
       history.replaceState(null, '', location.pathname + location.search)
     }
     show(null)
     setFollow(false)
     setTrace(t)
-    setStep(t.events.length)
+    setStep(at)
     setShowLog(false)
     setTab('detail')
   }
@@ -502,7 +516,7 @@ function App({ samples }: { samples: Trace[] }) {
           <span>
             {playing
               ? 'Playing'
-              : trace.id === restartSample.id
+              : trace.id === restartSample.id || trace.id === protectedSample.id
                 ? 'MongoDB recording'
                 : isSample
                   ? 'Recorded example'
@@ -531,6 +545,7 @@ function App({ samples }: { samples: Trace[] }) {
             {
               demo: 'SyncTape · Booking incident',
               runs: 'Runs',
+              pair: 'Compare recordings',
               guide: 'Replay guide',
               branch: 'Branch run',
               compare: 'Compare outcomes',
@@ -538,17 +553,32 @@ function App({ samples }: { samples: Trace[] }) {
             }[modal]
           }
           close={() => show(null)}
-          wide={modal === 'compare'}
+          wide={modal === 'compare' || modal === 'pair'}
           present={modal === 'demo'}
         >
           {modal === 'runs' && (
             <Runs
               compose={() => show('compose')}
+              compare={() => show('pair')}
               items={runs}
               active={trace}
               open={open}
               loadFile={loadFile}
               openRemote={(id) => void openRemote(id)}
+            />
+          )}
+          {modal === 'pair' && (
+            <PairPicker
+              items={runs}
+              active={trace}
+              preferred={
+                trace.id === restartSample.id
+                  ? protectedSample
+                  : trace.id === protectedSample.id
+                    ? restartSample
+                    : (parent ?? runs.find((t) => t.id !== trace.id)!)
+              }
+              open={open}
             />
           )}
           {modal === 'compose' && <Composer finish={add} />}
@@ -569,7 +599,7 @@ function FileDrop() {
   )
 }
 const root = createRoot(document.getElementById('app')!)
-Promise.all([booking(), support(), recovery(), restartSample])
+Promise.all([booking(), support(), recovery(), restartSample, protectedSample])
   .then((samples) => root.render(<App samples={samples} />))
   .catch(() =>
     root.render(

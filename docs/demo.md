@@ -39,7 +39,8 @@ Open [Restarted scheduler](https://developer-parth.github.io/synctape/#restart) 
 2. Select **04** to see the supervisor record the worker's exit. The original worker has stopped.
 3. At **06**, Support saves the cancellation. At **07**, a fresh process recovers the task.
 4. At **08**, the scheduler's old value overwrites the cancellation. Select **Replay with guard**.
-5. Open [GitHub Actions](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml) to compare that prediction with a fresh pair of actual runs. The workflow checks final memory and the status of every event. It also exports the two recordings.
+5. [Compare both recordings](https://developer-parth.github.io/synctape/#compare). The first difference is at step 8. Tap **A · Conflict** or **B · Blocked** to inspect the same step in either run.
+6. Open [GitHub Actions](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml) to compare that prediction with a fresh pair of actual runs. The workflow checks final memory and the status of every event. It also exports the two recordings.
 
 The sample includes a controlled process exit after an acknowledged checkpoint. It does not simulate losing the database itself or failing midway through an external operation.
 

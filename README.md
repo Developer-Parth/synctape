@@ -106,6 +106,12 @@ node dist/server/cli.js check fixed.trace.json
 
 ## Compare independent runs
 
+[Compare the two MongoDB recordings](https://developer-parth.github.io/synctape/#compare). Both scheduler processes restarted from the same saved version. Choose **A · Conflict** or **B · Blocked** to open the first event where the runs differ.
+
+To check the debugger's prediction, select **A · Conflict → Replay with guard → View branch**. Open **Runs → Compare recordings** and choose **Restart with guard** for Run B. The projected branch and the independently recorded run have the same events and final memory once you ignore timing.
+
+Use **Import** twice to compare two recordings of your own. They need different run IDs. The CLI can compare files directly even when they share an ID.
+
 ```sh
 node dist/server/cli.js diff examples/restart.json examples/restart-guarded.json
 node dist/server/cli.js guard examples/restart.json > prediction.trace.json

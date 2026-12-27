@@ -218,6 +218,51 @@ try {
   await recovery.close()
   check('Replay a MongoDB worker restart from the dedicated link')
 
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1280, 720],
+  ]) {
+    const pair = await open(width)
+    await pair.setViewportSize({ width, height })
+    await pair.goto(offline + '#compare')
+    const dialog = pair.locator('dialog')
+    await text(pair, 'First difference · #08')
+    await text(pair, 'A · Conflict')
+    await text(pair, 'B · Blocked')
+    await text(pair, 'Guard off')
+    await text(pair, 'Guard on')
+    assert.deepEqual(
+      await dialog
+        .locator('pre')
+        .allTextContents()
+        .then((lines) => lines.map((raw) => JSON.parse(raw).status)),
+      ['confirmed', 'cancelled']
+    )
+    assert.equal(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1), true)
+    await click(pair, 'Swap runs')
+    await text(pair, 'A · Blocked')
+    await click(pair, 'Inspect Run A step 8')
+    await text(pair, 'Stale write blocked')
+    await click(pair, 'Runs')
+    await click(pair, 'Compare recordings')
+    await click(pair, 'Inspect Run B step 8')
+    await text(pair, 'Stale write detected')
+    await click(pair, 'Replay with guard')
+    await click(pair, 'View branch')
+    await click(pair, 'Runs')
+    await click(pair, 'Compare recordings')
+    const guardedId = await dialog
+      .getByLabel('Run B', { exact: true })
+      .locator('option')
+      .evaluateAll((nodes) => nodes.find((o) => o.textContent.startsWith('Restart with guard ·')).value)
+    await dialog.getByLabel('Run B', { exact: true }).selectOption(guardedId)
+    await text(pair, 'Events match apart from timing.')
+    await text(pair, 'No final memory differences.')
+    await pair.close()
+    check('Compare separate MongoDB recordings and match the predicted branch at ' + width + 'px')
+  }
+
   const builder = await open(360)
   await click(builder, 'Runs')
   await click(builder, 'New recording')

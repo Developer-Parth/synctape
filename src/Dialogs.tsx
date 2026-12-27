@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowRight,
+  Columns2,
   Check,
-  CheckCircle2,
   ChevronRight,
   CircleSlash,
   Database,
@@ -19,7 +18,6 @@ import {
 } from 'lucide-react'
 import { type Fork, type Mode, type Trace, type Json, type RunInfo, replay } from '../sdk/index.js'
 import { download, hasServer, pad, useEventRef } from './types.js'
-import { JsonBlock } from './Details.js'
 
 export function Dialog({
   title,
@@ -179,72 +177,6 @@ export function BranchForm({
   )
 }
 
-export function Compare({ parent, child, open }: { parent: Trace; child: Trace; open: (t: Trace) => void }) {
-  const base = replay(parent),
-    current = replay(child)
-  const keys = [...new Set([...base.memory.keys(), ...current.memory.keys()])]
-  const changed = keys.filter(
-    (k) => JSON.stringify(base.memory.get(k)) !== JSON.stringify(current.memory.get(k))
-  )
-  return (
-    <>
-      <p className="description">
-        Final memory across both runs. The branch begins at step {pad(child.origin!.step)}.
-      </p>
-      <div className="compare">
-        {[parent, child].map((trace, i) => {
-          const result = i ? current : base
-          return (
-            <div key={trace.id}>
-              <small>{i ? 'Branch' : 'Original'}</small>
-              <h3>{trace.name}</h3>
-              <span className={result.conflicts ? 'negative' : 'positive'}>
-                {result.conflicts} unsafe · {result.blocked} blocked
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      <div className="diffs">
-        {changed.length === 0 && (
-          <p className="emptyDiff">
-            <CheckCircle2 />
-            No final memory differences.
-          </p>
-        )}
-        {changed.map((k) => (
-          <div key={k}>
-            <div className="keyPath">
-              <Database size={14} />
-              <code>{k}</code>
-            </div>
-            <div className="compare">
-              {[base, current].map((r, i) => {
-                const v = r.memory.get(k)
-                return (
-                  <JsonBlock
-                    key={i}
-                    label={(i ? 'Branch' : 'Original') + ' · v' + (v?.version ?? 0)}
-                    data={v?.value}
-                  />
-                )
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="buttons">
-        <button className="outline" onClick={() => open(parent)}>
-          View original
-        </button>
-        <button className="primary" onClick={() => open(child)}>
-          View branch <ArrowRight />
-        </button>
-      </div>
-    </>
-  )
-}
-
 export function Runs({
   items,
   active,
@@ -252,6 +184,7 @@ export function Runs({
   loadFile,
   openRemote,
   compose,
+  compare,
 }: {
   items: Trace[]
   active: Trace
@@ -259,6 +192,7 @@ export function Runs({
   loadFile: () => void
   openRemote: (id: string) => void
   compose: () => void
+  compare: () => void
 }) {
   const [remote, setRemote] = useState<RunInfo[]>([])
   const [failed, setFailed] = useState(false)
@@ -285,6 +219,9 @@ export function Runs({
         <button className="newRun" onClick={compose}>
           <Plus />
           New recording
+        </button>
+        <button className="newRun" onClick={compare}>
+          <Columns2 /> Compare recordings
         </button>
         {items.map((t) => {
           const f = replay(t)
@@ -361,6 +298,10 @@ export function Guide({ sample, present }: { sample: Trace; present: () => void 
       <p>
         Open <b>Runs → Restarted scheduler</b> for a recorded MongoDB run. The worker exits after checkpoint
         #03. Support cancels at #06. A new process restores the earlier version and tries to confirm at #08.
+      </p>
+      <p>
+        Choose <b>Runs → Compare recordings</b> and select <b>Restart with guard</b> to compare the separate
+        database runs. Tap either event under the first difference to inspect it.
       </p>
       <h3>Replay controls</h3>
       <p>
