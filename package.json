@@ -49,8 +49,8 @@
     "test": "npm run build:sdk && node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
     "prepack": "npm run build",
-    "format": "prettier --write sdk server src tests scripts examples",
-    "format:check": "prettier --check sdk server src tests scripts examples",
+    "format": "prettier --write action sdk server src tests scripts examples",
+    "format:check": "prettier --check action sdk server src tests scripts examples",
     "recovery": "node examples/restart.mjs"
   },
   "dependencies": {

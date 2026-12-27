@@ -39,6 +39,22 @@ jobs:
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017
           SYNCTAPE_DIR: dist/recovery
+      - name: Report the original restart trace with the local action
+        id: original
+        uses: ./
+        with:
+          trace: examples/restart.json
+          fail_on: never
+      - name: Generate the guarded trace
+        run: node dist/server/cli.js guard examples/restart.json > dist/guarded.trace.json
+      - name: Reject any applied conflict in the guarded trace
+        id: guarded
+        uses: ./
+        with:
+          trace: dist/guarded.trace.json
+      - name: Verify the action outputs
+        if: steps.original.outputs.conflicts != '1' || steps.original.outputs.first_conflict != '8' || steps.guarded.outputs.blocked != '1' || steps.guarded.outputs.conflicts != '0'
+        run: exit 1
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:browser
       - uses: actions/upload-artifact@v6

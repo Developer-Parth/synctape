@@ -1,0 +1,22 @@
+name: SyncTape trace check
+description: Check a recorded multi-agent trace for stale writes without replaying external calls
+inputs:
+  trace:
+    description: Path to a SyncTape JSON trace inside the workspace
+    required: true
+  fail_on:
+    description: Use conflict for unsafe writes, finding for unsafe or blocked writes, or never for report-only mode
+    required: false
+    default: conflict
+outputs:
+  events:
+    description: Number of recorded events
+  conflicts:
+    description: Number of writes applied with a mismatched version
+  blocked:
+    description: Number of stale writes stopped by a guard
+  first_conflict:
+    description: First unsafe write step, or zero if there are none
+runs:
+  using: node24
+  main: action/check.mjs
