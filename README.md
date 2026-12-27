@@ -39,7 +39,8 @@ To reproduce it directly on GitHub, open [Verify SyncTape](https://github.com/De
 | Branches | Enable guards, omit a write, substitute JSON or start a new continuation from a checkpoint. |
 | TypeScript SDK | Instrument work across agent frameworks with a common event format. |
 | Local server | Watch a run as workers append events. Use files on disk or a MongoDB collection. |
-| CLI | Check traces in CI, inspect incidents or generate a guarded branch. |
+| CLI | Compare recordings, inspect incidents or generate a guarded branch. |
+| [GitHub Action](docs/github-action.md) | Fail a check on stale writes and show the read and write steps in the job summary. |
 
 ## Run from source
 
@@ -102,6 +103,16 @@ node dist/server/cli.js check fixed.trace.json
 ```
 
 `check` exits with 0 for no unsafe writes, 1 for an applied conflict, and 2 for invalid input. Blocked attempts are reported separately. The [sample JSON](examples/booking.json) deliberately fails the unguarded check.
+
+## Compare independent runs
+
+```sh
+node dist/server/cli.js diff examples/restart.json examples/restart-guarded.json
+node dist/server/cli.js guard examples/restart.json > prediction.trace.json
+node dist/server/cli.js diff prediction.trace.json examples/restart-guarded.json
+```
+
+The first command exits with 1 and reports step 8. The second comparison exits with 0 because the guarded replay matches the separate worker run. Invalid input exits with 2. Add the [GitHub Action](docs/github-action.md) to report stale writes on a pull request.
 
 ## Tests
 

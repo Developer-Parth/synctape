@@ -125,6 +125,26 @@ Both schedules use the same order. The unguarded one ends at confirmed v3 and th
 
 The directory `$SYNCTAPE_DIR/exports/<unique-id>/` contains `original.trace.json` and `guarded.trace.json`, even when the live store is MongoDB. The default root is `.synctape`. Import either JSON file to inspect it. The [browser sample](../examples/restart.json) was captured from a MongoDB run. It has no client data, database address or connection string.
 
+## Compare recordings
+
+```js
+import { compareRuns, parseTrace } from '@developer-parth/synctape'
+import { readFile } from 'node:fs/promises'
+
+const load = async file => parseTrace(await readFile(file, 'utf8'))
+const before = await load('examples/restart.json')
+const after = await load('examples/restart-guarded.json')
+const result = compareRuns(before, after)
+console.log(result.firstDifference)  // 8
+console.log(result.changes[0].kind)  // changed
+```
+
+The engine compares events by position. It ignores run metadata, each event's top-level time offset, JSON object property order and omitted false skip flags. Titles, recorded tool output, nested timestamps and array order count. If the recordings have a common prefix, the first extra event is the first difference. Matching event sequences return `null`.
+
+Final memory is compared separately by key. A key can be added, removed, changed in value, or revised when its value is unchanged but its writer or version changed. A missing key differs from a key holding JSON null. An extra note can shift later events without changing final memory. No heuristic realignment is attempted.
+
+The SDK includes key names and cells in `changes`. The CLI prints just the change types and numeric results. Treat full SDK results as private data.
+
 ## HTTP API
 
 The server listens on `127.0.0.1`. It has no user authentication. Keep it private and use a trusted local machine. Requests use JSON. POST bodies need the `application/json` content type. A stored run ID cannot be overwritten through import.

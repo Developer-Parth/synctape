@@ -1,6 +1,7 @@
 import { FORMAT, InvalidTrace, branch, replay, validateEntry, validateTrace, validId } from './trace.js'
 import type { Entry, Fork, Frame, Json, Trace } from './trace.js'
 export * from './trace.js'
+export * from './compare.js'
 
 export interface RunInfo {
   id: string

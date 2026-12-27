@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MongoClient } from 'mongodb'
-import { Tape, replay, branch } from '@developer-parth/synctape'
+import { Tape, replay, branch, compareRuns } from '@developer-parth/synctape'
 import { MongoStore } from '@developer-parth/synctape/mongo'
 import { FileStore } from '@developer-parth/synctape/server'
 
@@ -105,7 +105,11 @@ async function main() {
     await mkdir(dir, { recursive: true, mode: 0o700 })
     const original = await run(store, false, dir)
     const protectedRun = await run(store, true, dir)
-    const projection = replay(branch(original, { mode: 'guard', step: 0 }))
+    const prediction = branch(original, { mode: 'guard', step: 0 })
+    const diff = compareRuns(prediction, protectedRun)
+    assert.equal(diff.firstDifference, null)
+    assert.deepEqual(diff.changes, [])
+    const projection = replay(prediction)
     const actual = replay(protectedRun)
     assert.deepEqual(projection.memory, actual.memory)
     assert.deepEqual(

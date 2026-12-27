@@ -2,13 +2,22 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { MongoClient } from 'mongodb'
-import { branch, parseTrace, replay, type Store } from '../sdk/index.js'
+import { branch, compareRuns, parseTrace, replay, type Store } from '../sdk/index.js'
 import { MongoStore } from '../sdk/mongo.js'
 import { booking } from '../sdk/scenarios.js'
 import { createApi, FileStore } from './api.js'
 
 async function main() {
-  const [command = 'serve', path] = process.argv.slice(2)
+  const [command = 'serve', path, candidate] = process.argv.slice(2)
+  if (command === 'diff' && path && candidate) {
+    const before = parseTrace(readFileSync(path, 'utf8'))
+    const after = parseTrace(readFileSync(candidate, 'utf8'))
+    const diff = compareRuns(before, after)
+    // Keep keys, agent names and payloads out of automated comparison logs.
+    console.log(JSON.stringify({ ...diff, changes: diff.changes.map(({ kind }) => kind) }, null, 2))
+    if (diff.firstDifference !== null || diff.changes.length) process.exitCode = 1
+    return
+  }
   if (['check', 'guard', 'inspect'].includes(command) && path) {
     const trace = parseTrace(readFileSync(path, 'utf8'))
     if (command === 'guard') {
@@ -42,7 +51,7 @@ async function main() {
     return
   }
   if (command !== 'serve') {
-    console.log('Usage: synctape serve | demo | check FILE | guard FILE | inspect FILE')
+    console.log('Usage: synctape serve | demo | check FILE | guard FILE | inspect FILE | diff BEFORE AFTER')
     if (!['--help', '-h', 'help'].includes(command)) process.exitCode = 2
     return
   }

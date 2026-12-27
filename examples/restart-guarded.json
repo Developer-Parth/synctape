@@ -1,0 +1,67 @@
+{
+  "format": "synctape/1",
+  "id": "81e210e9-c483-49f2-9922-ce24728b85dd",
+  "name": "Restart with guard",
+  "startedAt": "2026-12-26T22:43:12.861Z",
+  "events": [
+    {
+      "agent": "Concierge",
+      "at": 2,
+      "kind": "write",
+      "key": "booking/1042",
+      "value": { "status": "pending" },
+      "expected": 0,
+      "guard": true,
+      "title": "Create booking"
+    },
+    {
+      "agent": "Scheduler",
+      "at": 201,
+      "kind": "read",
+      "key": "booking/1042",
+      "title": "Read pending booking"
+    },
+    {
+      "agent": "Scheduler",
+      "at": 204,
+      "kind": "checkpoint",
+      "title": "Save confirmation task",
+      "data": { "next": "confirm", "key": "booking/1042", "expected": 1 }
+    },
+    {
+      "agent": "Supervisor",
+      "at": 211,
+      "kind": "note",
+      "title": "Scheduler exited",
+      "data": { "afterStep": 3, "exitCode": 23 }
+    },
+    { "agent": "Support", "at": 213, "kind": "read", "key": "booking/1042", "title": "Check request" },
+    {
+      "agent": "Support",
+      "at": 214,
+      "kind": "write",
+      "key": "booking/1042",
+      "value": { "status": "cancelled" },
+      "expected": 1,
+      "guard": true,
+      "title": "Cancel booking"
+    },
+    {
+      "agent": "Scheduler",
+      "at": 400,
+      "kind": "note",
+      "title": "Resume after restart",
+      "data": { "checkpoint": 3, "version": 1 }
+    },
+    {
+      "agent": "Scheduler",
+      "at": 404,
+      "kind": "write",
+      "key": "booking/1042",
+      "value": { "status": "confirmed" },
+      "expected": 1,
+      "guard": true,
+      "title": "Confirm after restart"
+    }
+  ]
+}
