@@ -1,6 +1,6 @@
 # Contributing to SyncTape
 
-Reproducible failures make the best bug reports. Attach a small synthetic JSON trace and describe which value you expected at which step. Remove names, tokens, private prompts and client data. A screenshot can help with layout bugs. Include the browser and viewport width.
+Reproducible failures make the best bug reports. Attach a small synthetic JSON trace and describe which value you expected at which step. Remove names, tokens, private prompts and client data. For a version conflict, **Runs → Export for a bug report** prepares a reduced recording. Review the event structure and summary before attaching anything. A screenshot can help with layout bugs. Include the browser and viewport width.
 
 ## Development
 

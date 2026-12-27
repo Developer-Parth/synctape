@@ -48,3 +48,14 @@ The optional `origin` object contains the parent ID, step and mode of a branch. 
 - `resume` keeps events through the selected step. A caller may append new events afterward.
 
 The expected versions in subsequent attempts stay fixed in a simulated branch. Matching a numeric version cannot prove that a changed history represents what a model would have chosen. Use the branch as a test case. Re-run the application to validate new behavior.
+
+## Redacted recordings
+
+A redacted copy is a standard v1 trace. It keeps each event kind, order, agent grouping, key grouping, expected version, guard choice and skip status. The same stale writes, blocked attempts, matching reads and preceding writes can be replayed.
+
+- Each run gets a new random ID, a generic name and no parent pointer.
+- Agents and keys are numbered in order of first appearance. Titles become generic event labels.
+- All recorded values, notes, checkpoint data and tool inputs and outputs are replaced with JSON null. The copy cannot restore application state.
+- The recording starts at the Unix epoch and events are spaced 250 milliseconds apart. These times say nothing about the original performance.
+
+Redaction retains event counts, dependency patterns and version numbers. Those may themselves be sensitive. There is no guarantee of anonymity. Review every report before posting it. Use the original, private recording for value comparisons and recovery.

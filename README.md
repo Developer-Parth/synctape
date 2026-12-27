@@ -132,6 +132,16 @@ npm run test:browser
 
 Set `MONGODB_URI` to a development database to run the MongoDB integration test. CI runs it in a temporary MongoDB 7 service. The browser checks use the built viewer and local server. See [contributing](CONTRIBUTING.md) for details.
 
+## Prepare a bug report
+
+In the viewer, choose **Runs → Export for a bug report**. Review the issue summary and open **Preview redacted JSON**. You can download the exact copy or inspect it as a new recording. The toolbar's **Export** button always saves the full original.
+
+```sh
+node dist/server/cli.js redact examples/restart.json > review.trace.json
+```
+
+The SDK also exports `redactTrace(trace)`. It replaces identifying labels, removes payloads and discards timing. The sequence of actions and version numbers are still visible. Review that structure before sharing. See [what redaction keeps](docs/format.md#redacted-recordings).
+
 ## Scope and privacy
 
 - A trace holds up to 2 MiB, 2,000 events and 32 distinct agents. Each run has its own memory.

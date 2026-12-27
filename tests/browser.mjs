@@ -263,6 +263,32 @@ try {
     check('Compare separate MongoDB recordings and match the predicted branch at ' + width + 'px')
   }
 
+  const report = await open(360)
+  await click(report, 'Runs')
+  await click(report, 'Export for a bug report')
+  const reportDialog = report.locator('dialog')
+  assert.match(await reportDialog.innerText(), /Matching read #03/)
+  await reportDialog.locator('summary').click()
+  const preview = await reportDialog.getByLabel('Redacted JSON', { exact: true }).textContent()
+  assert.doesNotMatch(preview, /Scheduler|Support|booking|appointment|Friday|H-32/)
+  assert.equal(await reportDialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1), true)
+  const [redactedDownload] = await Promise.all([
+    report.waitForEvent('download'),
+    click(report, 'Download redacted JSON'),
+  ])
+  const reportCopy = parseTrace(await readFile(await redactedDownload.path(), 'utf8'))
+  assert.deepEqual(reportCopy, JSON.parse(preview))
+  assert.equal(replay(reportCopy).conflicts, 1)
+  assert.match(redactedDownload.suggestedFilename(), /^redacted-/)
+  await click(report, 'Inspect redacted copy')
+  await text(report, 'Redacted recording')
+  await text(report, 'Read #03')
+  await click(report, 'Runs')
+  await report.getByText('Cancelled booking', { exact: true }).click()
+  await report.getByRole('heading', { name: 'Confirm booking', exact: true }).waitFor()
+  await report.close()
+  check('Redacted export matches the preview, preserves provenance and leaves the original intact')
+
   const builder = await open(360)
   await click(builder, 'Runs')
   await click(builder, 'New recording')

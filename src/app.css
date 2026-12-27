@@ -2122,3 +2122,32 @@ kbd {
     margin-top: 12px;
   }
 }
+.redaction h3 {
+  margin: 17px 0 8px;
+}
+.redaction pre {
+  font-size: 12px;
+  border-radius: 8px;
+  background: var(--floor);
+  padding: 12px;
+  color: var(--secondary);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 200px;
+}
+.redaction summary {
+  color: var(--mint);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  font-size: 13px;
+}
+.redaction .wide {
+  margin-top: 10px;
+  min-height: 42px;
+}
+.redaction .privacy {
+  line-height: 1.45;
+}

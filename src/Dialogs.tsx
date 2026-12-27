@@ -7,6 +7,7 @@ import {
   Database,
   Download,
   FileJson,
+  FileCheck2,
   GitBranch,
   History,
   Laptop,
@@ -184,6 +185,7 @@ export function Runs({
   loadFile,
   openRemote,
   compose,
+  report,
   compare,
 }: {
   items: Trace[]
@@ -191,6 +193,7 @@ export function Runs({
   open: (trace: Trace) => void
   loadFile: () => void
   openRemote: (id: string) => void
+  report: () => void
   compose: () => void
   compare: () => void
 }) {
@@ -222,6 +225,10 @@ export function Runs({
         </button>
         <button className="newRun" onClick={compare}>
           <Columns2 /> Compare recordings
+        </button>
+        <button className="newRun" onClick={report}>
+          <FileCheck2 />
+          Export for a bug report
         </button>
         {items.map((t) => {
           const f = replay(t)
@@ -323,7 +330,7 @@ export function Guide({ sample, present }: { sample: Trace; present: () => void 
       </p>
       <p className="privacy">
         <Laptop size={18} /> Files stay in memory unless you export them or explicitly save to a local server.
-        Remove secrets and personal data before sharing.
+        Export saves the full recording. Use Runs → Export for a bug report for a redacted copy.
       </p>
       <button className="outline wide" onClick={() => download(sample)}>
         <Download />
