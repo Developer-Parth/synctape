@@ -36,9 +36,12 @@ export function duration(t: Trace) {
 }
 export const keyOf = (e: Entry) => ('key' in e ? e.key : '')
 export function download(t: Trace) {
+  downloadBlob(new Blob([JSON.stringify(t)], { type: 'application/json' }), t.id + '.trace.json')
+}
+export function downloadBlob(blob: Blob, filename: string) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(t)], { type: 'application/json' }))
-  link.download = t.id + '.trace.json'
+  link.href = URL.createObjectURL(blob)
+  link.download = filename
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 5000)
 }

@@ -28,7 +28,7 @@ The examples use scripted workers and fictional data. Playback applies recorded 
 
 Tap **Read #02** to inspect the original observation. Choose **1 conflict → Write #06** to see the cancellation. Tap **Replay with guard** to test the fix. The hosted viewer uses the [exported recording](examples/restart.json) and never connects to a database.
 
-To reproduce it directly on GitHub, open [Verify SyncTape](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml) and select a successful run. The **Restart a scheduler against MongoDB** step runs the experiment twice with separate processes. The `synctape-restart-traces` artifact contains both JSON files. Repository maintainers can also choose **Run workflow** on `main`.
+To reproduce it directly on GitHub, open [Verify SyncTape](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml) and select a successful run. The **Restart a scheduler against MongoDB** step runs the experiment twice with separate processes. The `synctape-restart-traces` artifact contains both JSON files. The `synctape-restart-report` artifact opens the reduced incident directly in an offline viewer. Repository maintainers can also choose **Run workflow** on `main`.
 
 ## What ships
 
@@ -160,6 +160,16 @@ node dist/server/cli.js repro examples/booking.json 9 > reduced.trace.json
 node dist/server/cli.js guard reduced.trace.json > reduced-guarded.trace.json
 node dist/server/cli.js check reduced-guarded.trace.json
 ```
+
+### Send a self-contained report
+
+Choose **Download offline report** to save the redacted recording and viewer together. Open the resulting HTML in a browser to step through the incident without a server, account or separate data file. The same feature is available from the CLI.
+
+```sh
+node dist/server/cli.js report examples/booking.json 9 > booking-report.html
+```
+
+Omit the step number to include all events with values removed. The report still contains the standard fictional examples. To exchange data without sending an HTML file, use the redacted JSON option instead.
 
 The SDK also exports `redactTrace(trace)`. It replaces identifying labels, removes payloads and discards timing. The sequence of actions and version numbers are still visible. Review that structure before sharing. See [what redaction keeps](docs/format.md#redacted-recordings).
 

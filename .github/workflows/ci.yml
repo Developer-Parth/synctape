@@ -71,6 +71,16 @@ jobs:
           name: synctape-restart-traces
           path: dist/recovery/exports/*/*.trace.json
           if-no-files-found: error
+      - name: Make a portable report of the recorded MongoDB incident
+        run: |
+          trace=(dist/recovery/exports/*/original.trace.json)
+          test "${#trace[@]}" -eq 1
+          node dist/server/cli.js report "${trace[0]}" 8 > dist/restart-report.html
+      - uses: actions/upload-artifact@v6
+        with:
+          name: synctape-restart-report
+          path: dist/restart-report.html
+          if-no-files-found: error
       - name: Package the tested SDK, CLI and viewer
         run: npm pack --ignore-scripts --pack-destination dist
       - uses: actions/upload-artifact@v6

@@ -6,7 +6,7 @@ SyncTape reads one local JSON recording, checks each write against the version t
 
 Open [the verified example run](https://github.com/Developer-Parth/synctape/actions/runs/52066897211) and scroll to the job summary. The original restart records one unsafe write at step 8. The guarded replay records one blocked write and no unsafe writes.
 
-To repeat it on a phone, open [Verify SyncTape](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml), select **Run workflow**, choose your branch and start the run. This needs write access to that repository. The workflow also saves both worker recordings, the package, and an offline viewer.
+To repeat it on a phone, open [Verify SyncTape](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml), select **Run workflow**, choose your branch and start the run. This needs write access to that repository. The workflow also saves both worker recordings, the package and an offline viewer. Download `synctape-restart-report` and open the HTML inside for a redacted replay of the worker restart from that job.
 
 ## Add a check to another repository
 

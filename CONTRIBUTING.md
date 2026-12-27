@@ -14,7 +14,7 @@ Keep changes focused. For replay changes, add a short regression test with the e
 
 ## Release builds
 
-`npm run build` writes the standalone viewer to `dist/web/index.html`. The CI job uploads it as the `synctape-offline` artifact. CI also packages the SDK as `synctape-package` and saves both MongoDB recordings as `synctape-restart-traces`. The public viewer is served from the `gh-pages` branch. That branch contains only the compiled viewer, the license and a .nojekyll file. Publish a tested build by updating its index.html in a separate worktree, then check the deployed page against that build.
+`npm run build` writes the standalone viewer to `dist/web/index.html`. The CI job uploads it as the `synctape-offline` artifact. CI also packages the SDK as `synctape-package` and saves both MongoDB recordings as `synctape-restart-traces`. A standalone HTML file for the selected conflict is available in `synctape-restart-report`. The public viewer is served from the `gh-pages` branch. That branch contains only the compiled viewer, the license and a .nojekyll file. Publish a tested build by updating its index.html in a separate worktree, then check the deployed page against that build.
 
 ```sh
 git fetch origin gh-pages

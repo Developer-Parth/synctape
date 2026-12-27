@@ -1,7 +1,11 @@
 // Exercise the actual packaged artifact in a browser, including pure file:// use.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { readFile } from 'node:fs/promises'
+import { readFile, mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { MemoryStore, parseTrace, replay, Tape } from '@developer-parth/synctape'
 import { createApi } from '@developer-parth/synctape/server'
@@ -316,6 +320,65 @@ try {
   await report.getByRole('heading', { name: 'Confirm booking', exact: true }).waitFor()
   await report.close()
   check('Redacted export matches the preview, preserves provenance and leaves the original intact')
+
+  const bundle = await open(390)
+  const privateTrace = await booking(false, undefined, 'confidential-run-019')
+  privateTrace.name = 'Client private label 4783'
+  privateTrace.events[8].value = { private: 'restricted-body-7738' }
+  privateTrace.events[8].title = 'Internal task 5178'
+  const otherTrace = await booking(true, undefined, 'unrelated-private-2281')
+  otherTrace.name = 'Unrelated run 7304'
+  const upload = bundle.locator('input[type=file]')
+  await upload.setInputFiles(file(otherTrace))
+  await text(bundle, otherTrace.name)
+  await upload.setInputFiles(file(privateTrace))
+  await text(bundle, privateTrace.name)
+  await click(bundle, 'Isolate write')
+  const [reportHtml] = await Promise.all([
+    bundle.waitForEvent('download'),
+    click(bundle, 'Download offline report'),
+  ])
+  assert.equal(reportHtml.suggestedFilename(), 'SyncTape-report.html')
+  const temp = await mkdtemp(join(tmpdir(), 'synctape-report-'))
+  try {
+    const browserReport = join(temp, 'viewer.html')
+    await reportHtml.saveAs(browserReport)
+    const raw = await readFile(browserReport, 'utf8')
+    assert.doesNotMatch(
+      raw,
+      /confidential-run-019|private label 4783|restricted-body-7738|Internal task 5178|unrelated-private-2281|Unrelated run 7304/
+    )
+    assert.ok(raw.includes('synctape-notices'))
+    const source = join(temp, 'input.json')
+    await writeFile(source, JSON.stringify(privateTrace))
+    const html = execFileSync(process.execPath, ['dist/server/cli.js', 'report', source, '9'], {
+      encoding: 'utf8',
+      maxBuffer: 4000000,
+    })
+    assert.doesNotMatch(
+      html,
+      /confidential-run-019|private label 4783|restricted-body-7738|Internal task 5178/
+    )
+    const cliReport = join(temp, 'from-cli.html')
+    await writeFile(cliReport, html)
+    await bundle.context().setOffline(true)
+    for (const path of [browserReport, cliReport]) {
+      await bundle.goto(pathToFileURL(path).href)
+      await text(bundle, 'Redacted recording')
+      await text(bundle, '4 events')
+      await text(bundle, 'Read #02')
+      await click(bundle, 'Replay with guard')
+      await click(bundle, 'View branch')
+      await text(bundle, 'Stale write blocked')
+      assert.equal(await bundle.locator('html').getAttribute('data-server'), 'off')
+    }
+    check(
+      'Offline browser and CLI reports start at the reduced trace, omit private content and replay without a network'
+    )
+  } finally {
+    await bundle.close()
+    await rm(temp, { force: true, recursive: true })
+  }
 
   const builder = await open(360)
   await click(builder, 'Runs')

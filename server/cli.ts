@@ -11,12 +11,27 @@ import {
   replay,
   type Store,
 } from '../sdk/index.js'
+import { withRecording } from '../sdk/standalone.js'
 import { MongoStore } from '../sdk/mongo.js'
 import { booking } from '../sdk/scenarios.js'
 import { createApi, FileStore } from './api.js'
 
 async function main() {
   const [command = 'serve', path, candidate] = process.argv.slice(2)
+  if (command === 'report' && path) {
+    try {
+      const trace = parseTrace(readFileSync(path, 'utf8'))
+      if (!trace.events.length) throw Error()
+      const report =
+        candidate === undefined ? redactTrace(trace) : isolateWrite(trace, Number(candidate)).trace
+      const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8')
+      process.stdout.write(withRecording(html, report))
+    } catch {
+      console.error('Could not build report. Check the recording, selected step and built viewer.')
+      process.exitCode = 2
+    }
+    return
+  }
   if ((command === 'redact' || command === 'repro') && path) {
     try {
       const input = parseTrace(readFileSync(path, 'utf8'))
@@ -75,7 +90,7 @@ async function main() {
   }
   if (command !== 'serve') {
     console.log(
-      'Usage: synctape serve | demo | check FILE | guard FILE | inspect FILE | redact FILE | repro FILE STEP | diff BEFORE AFTER'
+      'Usage: synctape serve | demo | check FILE | guard FILE | inspect FILE | redact FILE | repro FILE STEP | report FILE [STEP] | diff BEFORE AFTER'
     )
     if (!['--help', '-h', 'help'].includes(command)) process.exitCode = 2
     return

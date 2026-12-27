@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Download, Eye, FileCheck2, Files } from 'lucide-react'
 import { isolateWrite, redactTrace, replay, type Trace } from '../sdk/index.js'
-import { download, pad } from './types.js'
+import { standalone, withRecording } from '../sdk/standalone.js'
+import { download, downloadBlob, pad } from './types.js'
 
 export function BugReport({
   trace,
@@ -26,6 +27,20 @@ export function BugReport({
   const first = focus
     ? frames.at(-1)
     : (frames.find((f) => f.status === 'conflict') ?? frames.find((f) => f.status === 'blocked'))
+  function saveReport() {
+    try {
+      const source = (id: string) => {
+        const value = document.getElementById(id)?.textContent
+        if (!value) throw Error()
+        return value
+      }
+      const html = standalone(source('synctape-style'), source('synctape-engine'), source('synctape-notices'))
+      const report = withRecording(html, copy)
+      downloadBlob(new Blob([report], { type: 'text/html;charset=utf-8' }), 'SyncTape-report.html')
+    } catch {
+      setError('Offline report unavailable. Download the redacted JSON instead.')
+    }
+  }
   const summary = [
     'SyncTape reproduction (' + copy.format + ')',
     frames.length + ' events | ' + conflicts + ' unsafe | ' + blocked + ' blocked',
@@ -94,7 +109,11 @@ export function BugReport({
         <pre aria-label="Redacted JSON">{JSON.stringify(copy, null, 2)}</pre>
       </details>
       {error && <p role="alert">{error}</p>}
-      <button className="primary wide" onClick={() => download(copy)}>
+      <button className="primary wide" onClick={saveReport}>
+        <Download />
+        Download offline report
+      </button>
+      <button className="outline wide" onClick={() => download(copy)}>
         <Download />
         Download redacted JSON
       </button>

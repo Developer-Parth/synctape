@@ -43,10 +43,10 @@ const restartSample = parseTrace(JSON.stringify(restartRecording))
 type Modal =
   'repro' | 'saved' | 'report' | 'pair' | 'demo' | 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
 type Notice = { text: string; bad?: boolean }
-function App({ samples }: { samples: Trace[] }) {
-  const [runs, setRuns] = useState(samples)
+function App({ samples, report }: { samples: Trace[]; report?: Trace }) {
+  const [runs, setRuns] = useState(report ? [report, ...samples] : samples)
   const [trace, setTrace] = useState(
-    ['#restart', '#compare'].includes(location.hash) ? restartSample : samples[0]
+    ['#restart', '#compare'].includes(location.hash) ? restartSample : (report ?? samples[0])
   )
   const [step, setStep] = useState(trace.events.length)
   const [speed, setSpeed] = useState(1)
@@ -613,9 +613,13 @@ function FileDrop() {
 }
 const root = createRoot(document.getElementById('app')!)
 Promise.all([booking(), support(), recovery(), restartSample, protectedSample])
-  .then((samples) => root.render(<App samples={samples} />))
+  .then((samples) => {
+    const raw = document.getElementById('synctape-recording')?.textContent
+    const report = raw ? parseTrace(raw) : undefined
+    if (report && (!report.events.length || samples.some((t) => t.id === report.id)))
+      throw Error('Invalid embedded recording')
+    root.render(<App samples={samples} report={report} />)
+  })
   .catch(() =>
-    root.render(
-      <p>SyncTape could not open the sample traces. Use a current browser with JavaScript enabled.</p>
-    )
+    root.render(<p>SyncTape could not open the recordings. Use a current browser with JavaScript enabled.</p>)
   )
