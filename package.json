@@ -14,6 +14,7 @@
     "dist/web",
     "docs",
     "examples",
+    "python/*.py",
     "LICENSE"
   ],
   "exports": {

@@ -38,6 +38,7 @@ To reproduce it directly on GitHub, open [Verify SyncTape](https://github.com/De
 | Memory inspector | Compare the shared value with the last value an agent read or successfully wrote. |
 | Branches | Enable guards, omit a write, substitute JSON or start a new continuation from a checkpoint. |
 | TypeScript SDK | Instrument work across agent frameworks with a common event format. |
+| [Python client](docs/python.md) | Record Python and TypeScript workers in one run using the local server. |
 | Local server | Watch a run as workers append events. Use files on disk or a MongoDB collection. |
 | CLI | Compare recordings, inspect incidents or generate a guarded branch. |
 | [GitHub Action](docs/github-action.md) | Fail a check on stale writes and show the read and write steps in the job summary. |
@@ -63,7 +64,7 @@ npm run live
 
 The first command deliberately permits one stale write in a fictional booking. The second uses the default guard. Scrubbing pauses live updates. Choose **Follow** to catch up.
 
-For the [worker restart example](examples/restart.mjs), run `npm run recovery`. It writes two new recordings to the configured store and exports JSON to the directory printed in the terminal. Set `MONGODB_URI` to a development database to use MongoDB. For the default file store, stop the local server first or use a separate `SYNCTAPE_DIR`.
+For the [worker restart example](examples/restart.mjs), run `npm run recovery`. It writes two new recordings to the configured store and exports JSON to the directory printed in the terminal. The cross-language tests use Python 3.10+ when available. CI requires them and uses Python 3.12. Set `MONGODB_URI` to a development database to use MongoDB. For the default file store, stop the local server first or use a separate `SYNCTAPE_DIR`.
 
 For a static viewer, open `dist/web/index.html` directly. It includes the application, fonts, icons and examples. Recordings stay in the current tab by default. Use **Runs → Saved on device → Save current recording** for an explicit snapshot or use **Export** for a portable file.
 
@@ -76,6 +77,10 @@ For a static viewer, open `dist/web/index.html` directly. It includes the applic
 The browser can clear site data. Storage is unencrypted and shared by pages on the same origin. Avoid saving sensitive data, especially on a shared device. Use **Export** to keep a file outside browser storage. Removing a saved copy leaves open tabs and exported files intact.
 
 ## Record your own agents
+
+For Python 3.10 or newer, start the server as above and run `python3 python/demo.py`. The [Python guide](docs/python.md) shows how two processes can share a run without a separate Python dependency.
+
+### TypeScript and JavaScript
 
 After building, run this as an ES module from the repository, or [install a local package](docs/recording.md#install-the-sdk).
 
@@ -138,7 +143,7 @@ npx playwright install --only-shell chromium
 npm run test:browser
 ```
 
-Set `MONGODB_URI` to a development database to run the MongoDB integration test. CI runs it in a temporary MongoDB 7 service. The browser checks use the built viewer and local server. See [contributing](CONTRIBUTING.md) for details.
+The cross-language tests use Python 3.10+ when available. CI requires them and uses Python 3.12. Set `MONGODB_URI` to a development database to run the MongoDB integration test. CI runs it in a temporary MongoDB 7 service. The browser checks use the built viewer and local server. See [contributing](CONTRIBUTING.md) for details.
 
 ## Prepare a bug report
 

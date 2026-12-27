@@ -6,7 +6,7 @@ Reproducible failures make the best bug reports. Attach a small synthetic JSON t
 
 1. Use Node.js 22.13 or newer. Run `npm ci`.
 2. Run `npm run build`, then `npm start`. Rebuild after editing source.
-3. Run `npm test`. The optional MongoDB test needs `MONGODB_URI` pointing at a development server. It creates a uniquely named collection under `synctape_test` and removes that collection at the end.
+3. Run `npm test`. Install Python 3.10+ for the cross-language tests or set `PYTHON` to your Python executable. The optional MongoDB test needs `MONGODB_URI` pointing at a development server. It creates a uniquely named collection under `synctape_test` and removes that collection at the end.
 4. Install Chromium once with `npx playwright install --only-shell chromium`. After a build, run `npm run test:browser`.
 5. Run `npm run format:check` before sending a pull request. Use `npm run format` for automatic formatting.
 
