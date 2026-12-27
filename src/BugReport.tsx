@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Download, Eye, FileCheck2, Files } from 'lucide-react'
 import { isolateWrite, redactTrace, replay, type Trace } from '../sdk/index.js'
-import { standalone, withRecording } from '../sdk/standalone.js'
+import { viewerHtml } from './Offline.js'
+import { withRecording } from '../sdk/standalone.js'
 import { download, downloadBlob, pad } from './types.js'
 
 export function BugReport({
@@ -29,12 +30,7 @@ export function BugReport({
     : (frames.find((f) => f.status === 'conflict') ?? frames.find((f) => f.status === 'blocked'))
   function saveReport() {
     try {
-      const source = (id: string) => {
-        const value = document.getElementById(id)?.textContent
-        if (!value) throw Error()
-        return value
-      }
-      const html = standalone(source('synctape-style'), source('synctape-engine'), source('synctape-notices'))
+      const html = viewerHtml()
       const report = withRecording(html, copy)
       downloadBlob(new Blob([report], { type: 'text/html;charset=utf-8' }), 'SyncTape-report.html')
     } catch {

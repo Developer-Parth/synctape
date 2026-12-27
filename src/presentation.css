@@ -284,3 +284,16 @@ dialog.present {
     font-size: 16px;
   }
 }
+
+.offlineLink.primary {
+  color: #072e25;
+  min-height: 46px;
+  text-decoration: none;
+}
+.offlineLink:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+.offlineGuide ol {
+  margin-bottom: 16px;
+}

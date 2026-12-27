@@ -321,6 +321,22 @@ try {
   await report.close()
   check('Redacted export matches the preview, preserves provenance and leaves the original intact')
 
+  const previouslyLoaded = await open(360)
+  await previouslyLoaded.context().setOffline(true)
+  await previouslyLoaded.goto(offline + '#offline')
+  await text(previouslyLoaded, 'Take SyncTape offline')
+  const [standaloneFile] = await Promise.all([
+    previouslyLoaded.waitForEvent('download'),
+    previouslyLoaded.getByRole('link', { name: 'Download offline viewer' }).click(),
+  ])
+  assert.equal(standaloneFile.suggestedFilename(), 'SyncTape.html')
+  assert.ok(
+    (await readFile(await standaloneFile.path())).equals(await readFile(new URL(offline))),
+    'Offline build differs'
+  )
+  await previouslyLoaded.close()
+  check('Save an exact standalone build on a phone after the network is gone')
+
   const bundle = await open(390)
   const privateTrace = await booking(false, undefined, 'confidential-run-019')
   privateTrace.name = 'Client private label 4783'
@@ -371,6 +387,15 @@ try {
       await click(bundle, 'View branch')
       await text(bundle, 'Stale write blocked')
       assert.equal(await bundle.locator('html').getAttribute('data-server'), 'off')
+      await click(bundle, 'Guide')
+      const [cleanViewer] = await Promise.all([
+        bundle.waitForEvent('download'),
+        bundle.getByRole('link', { name: 'Download offline viewer' }).click(),
+      ])
+      assert.ok(
+        (await readFile(await cleanViewer.path())).equals(await readFile(new URL(offline))),
+        'A report did not return a clean viewer'
+      )
     }
     check(
       'Offline browser and CLI reports start at the reduced trace, omit private content and replay without a network'

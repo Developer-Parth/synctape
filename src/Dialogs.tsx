@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import { type Fork, type Mode, type Trace, type Json, type RunInfo, replay } from '../sdk/index.js'
+import { ViewerDownload } from './Offline.js'
 import { download, hasServer, pad, useEventRef } from './types.js'
 
 export function Dialog({
@@ -345,12 +346,7 @@ export function Guide({ sample, present }: { sample: Trace; present: () => void 
         <Download />
         Download sample JSON
       </button>
-      {!hasServer && /^https?:$/.test(location.protocol) && (
-        <a className="outline wide offlineLink" href={location.pathname} download="SyncTape.html">
-          <Download size={16} />
-          Download offline viewer
-        </a>
-      )}
+      <ViewerDownload />
     </div>
   )
 }

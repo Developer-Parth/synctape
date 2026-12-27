@@ -4,7 +4,7 @@ A 90-second demonstration of a race between agents that share memory.
 
 ## Prepare
 
-Open the [guided demo](https://developer-parth.github.io/synctape/#demo) on your phone or a projector. Keep a copy of the [standalone viewer](https://github.com/Developer-Parth/synctape/raw/refs/heads/gh-pages/index.html) for rooms with weak Wi-Fi. The book icon opens **Guide → Start guided demo** from the saved file. All data is fictional.
+Open the [guided demo](https://developer-parth.github.io/synctape/#demo) on your phone or a projector. Keep a copy of the [standalone viewer](https://developer-parth.github.io/synctape/#offline) for rooms with weak Wi-Fi. The book icon opens **Guide → Start guided demo** from the saved file. All data is fictional.
 
 ## Present from your phone
 

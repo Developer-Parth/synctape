@@ -25,6 +25,7 @@ import { MAX_BYTES, type Fork, type Trace, branch, parseTrace, replay } from '..
 import { booking, support, recovery } from '../sdk/scenarios.js'
 import guardedRecording from '../examples/restart-guarded.json' with { type: 'json' }
 import restartRecording from '../examples/restart.json' with { type: 'json' }
+import { Offline } from './Offline.js'
 import { SavedRuns } from './SavedRuns.js'
 import { BugReport } from './BugReport.js'
 import { Composer } from './Composer.js'
@@ -41,7 +42,23 @@ const protectedSample = parseTrace(JSON.stringify(guardedRecording))
 const restartSample = parseTrace(JSON.stringify(restartRecording))
 
 type Modal =
-  'repro' | 'saved' | 'report' | 'pair' | 'demo' | 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
+  | 'offline'
+  | 'repro'
+  | 'saved'
+  | 'report'
+  | 'pair'
+  | 'demo'
+  | 'runs'
+  | 'branch'
+  | 'compare'
+  | 'guide'
+  | 'compose'
+  | null
+const modalLinks = new Map<string, Modal>([
+  ['#demo', 'demo'],
+  ['#compare', 'pair'],
+  ['#offline', 'offline'],
+])
 type Notice = { text: string; bad?: boolean }
 function App({ samples, report }: { samples: Trace[]; report?: Trace }) {
   const [runs, setRuns] = useState(report ? [report, ...samples] : samples)
@@ -51,9 +68,7 @@ function App({ samples, report }: { samples: Trace[]; report?: Trace }) {
   const [step, setStep] = useState(trace.events.length)
   const [speed, setSpeed] = useState(1)
   const [playing, setPlaying] = useState(false)
-  const [modal, setModal] = useState<Modal>(
-    location.hash === '#compare' ? 'pair' : location.hash === '#demo' ? 'demo' : null
-  )
+  const [modal, setModal] = useState<Modal>(modalLinks.get(location.hash) ?? null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [dragging, setDragging] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -74,24 +89,18 @@ function App({ samples, report }: { samples: Trace[]; report?: Trace }) {
   }
   useEffect(() => {
     const navigate = () => {
-      if (location.hash === '#restart') open(restartSample)
-      else if (location.hash === '#compare') {
-        open(restartSample)
-        setModal('pair')
-      } else if (location.hash === '#demo') {
+      const target = modalLinks.get(location.hash)
+      if (location.hash === '#restart' || target === 'pair') open(restartSample)
+      if (target) {
         setPlaying(false)
-        setModal('demo')
-      } else setModal((old) => (old === 'demo' || old === 'pair' ? null : old))
+        setModal(target)
+      } else setModal((old) => (old === 'demo' || old === 'pair' || old === 'offline' ? null : old))
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
   function show(kind: Modal) {
-    if (
-      ((modal === 'demo' && kind !== 'demo' && location.hash === '#demo') ||
-        (modal === 'pair' && kind !== 'pair' && location.hash === '#compare')) &&
-      location.protocol !== 'file:'
-    ) {
+    if (modal && modal === modalLinks.get(location.hash) && kind !== modal && location.protocol !== 'file:') {
       history.replaceState(null, '', location.pathname + location.search)
     }
     setPlaying(false)
@@ -548,6 +557,7 @@ function App({ samples, report }: { samples: Trace[]; report?: Trace }) {
           title={
             {
               demo: 'SyncTape · Booking incident',
+              offline: 'Take SyncTape offline',
               runs: 'Runs',
               pair: 'Compare recordings',
               report: 'Export for a bug report',
@@ -590,6 +600,7 @@ function App({ samples, report }: { samples: Trace[]; report?: Trace }) {
               open={open}
             />
           )}
+          {modal === 'offline' && <Offline />}
           {modal === 'saved' && <SavedRuns active={trace} runs={runs} open={add} />}
           {(modal === 'report' || modal === 'repro') && (
             <BugReport trace={trace} open={add} initialStep={modal === 'repro' ? step : 0} />

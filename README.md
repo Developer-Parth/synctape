@@ -2,7 +2,7 @@
 
 **Find the read that led to a bad write.** SyncTape records how agents use shared memory. Replay a run, inspect each agent's last observation, and test what would happen if a stale write were rejected.
 
-[**Start the guided demo**](https://developer-parth.github.io/synctape/#demo) · [Replay a MongoDB restart](https://developer-parth.github.io/synctape/#restart) · [Open the debugger](https://developer-parth.github.io/synctape/) · [Download the offline viewer](https://github.com/Developer-Parth/synctape/raw/refs/heads/gh-pages/index.html) · [SDK and API guide](docs/recording.md) · [90-second walkthrough](docs/demo.md)
+[**Start the guided demo**](https://developer-parth.github.io/synctape/#demo) · [Replay a MongoDB restart](https://developer-parth.github.io/synctape/#restart) · [Open the debugger](https://developer-parth.github.io/synctape/) · [Download the offline viewer](https://developer-parth.github.io/synctape/#offline) · [SDK and API guide](docs/recording.md) · [90-second walkthrough](docs/demo.md)
 
 [![Verify SyncTape](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml/badge.svg)](https://github.com/Developer-Parth/synctape/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-71e6c0)](LICENSE)

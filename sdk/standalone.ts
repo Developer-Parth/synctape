@@ -17,7 +17,7 @@ export function standalone(css: string, js: string, notices: string) {
 <body>
 <div id="app"><noscript>Enable JavaScript to replay a trace.</noscript></div>
 <script id="synctape-engine">${js}</script>
-<pre hidden id="synctape-notices">${notices.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</pre>
+<pre hidden id="synctape-notices">${notices.replace(/\r\n?/g, '\n').replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</pre>
 </body>
 </html>`
 }
