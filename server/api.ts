@@ -6,6 +6,7 @@ import {
   MAX_BYTES,
   RevisionConflict,
   RunNotFound,
+  Tape,
   validateEntry,
   validateTrace,
 } from '../sdk/index.js'
@@ -37,6 +38,41 @@ async function body(req: IncomingMessage) {
   } catch {
     throw new InvalidTrace('Expected a JSON object')
   }
+}
+
+/** Let clients in any language use the SDK's append and conflict semantics.
+ * No callback or external tool is executed here. Only committed results return.
+ */
+async function record(tape: Tape, input: Record<string, unknown>) {
+  if ('at' in input || 'skip' in input)
+    throw new InvalidTrace('The server assigns time. Skipping a write requires a branch.')
+  const event: unknown = { ...(input.kind === 'write' ? { guard: true } : {}), ...input, at: 0 }
+  validateEntry(event)
+  const agent = tape.agent(event.agent)
+  if (event.kind === 'read') {
+    return { status: 'ok', ...(await agent.read(event.key, event.title)) }
+  }
+  if (event.kind === 'write') {
+    const frame = await agent.write(event.key, event.value, {
+      title: event.title,
+      expected: event.expected,
+      guard: event.guard,
+    })
+    return {
+      step: frame.step,
+      status: frame.status,
+      version: frame.after?.version ?? 0,
+      value: frame.after?.value,
+      basedOn: frame.basedOn,
+    }
+  }
+  const frame =
+    event.kind === 'checkpoint'
+      ? await agent.checkpoint(event.title, event.data)
+      : event.kind === 'tool'
+        ? await agent.tool(event.title, event.input, event.output)
+        : await agent.note(event.title, event.data)
+  return { step: frame.step, status: frame.status }
 }
 
 /** Local development server. No CORS, file path lookups or remote tools. */
@@ -78,9 +114,14 @@ export function createApi(store: Store, html?: string) {
           return send(201, trace)
         }
       }
-      const match = /^\/api\/runs\/([\w-]{1,80})(?:\/(events|branches))?$/.exec(path)
+      const match = /^\/api\/runs\/([\w-]{1,80})(?:\/(events|branches|record))?$/.exec(path)
       if (match) {
         const [, id, action] = match
+        if (req.method === 'POST' && action === 'record') {
+          const data = await body(req)
+          const tape = await Tape.resume(store, id)
+          return send(201, await record(tape, data))
+        }
         const run = await store.get(id)
         if (!run) throw new RunNotFound()
         if (!action && req.method === 'GET') {

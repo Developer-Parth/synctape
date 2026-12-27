@@ -155,10 +155,23 @@ The server listens on `127.0.0.1`. It has no user authentication. Keep it privat
 | GET | `/api/runs` | Run metadata and revisions |
 | POST | `/api/runs` | Insert a [trace](format.md) and return it with 201 |
 | GET | `/api/runs/{id}` | Whole trace with a revision ETag. An unchanged conditional request yields 304 |
+| POST | `/api/runs/{id}/record` | Record one observation with server-assigned time and return the committed result |
 | POST | `/api/runs/{id}/events` | Append a JSON object containing `revision` and `event` |
 | POST | `/api/runs/{id}/branches` | Save a child with `mode`, `step` and optional `id`, `name`, `value` |
 
 Revision is the current number of events. An outdated append returns 409. Reload the current trace before deciding how to continue. Validation errors return 400. Missing runs return 404. Oversized bodies return 413.
+
+### Record from another language
+
+Send a [v1 event](format.md) to `POST /api/runs/{id}/record` without `at` or `skip`. The server assigns the time and retries a concurrent append using the original expected key version. A write requires `expected`. Omitting `guard` enables version checks. A tool event stores supplied data and never executes a tool.
+
+A successful append returns HTTP 201 with `step` and `status`. Check the status even after a 201. An attempted write can be recorded as blocked. Reads and writes also return the resulting key version and value. A missing key has version zero and no value field. Writes may include `basedOn`, the matching read step. A timeout after sending a request is ambiguous. Inspect the run before retrying.
+
+```sh
+curl -H 'Content-Type: application/json' --data '{"agent":"Inspector","title":"Check booking","kind":"read","key":"booking/1042"}' http://127.0.0.1:4317/api/runs/booking-1042/record
+```
+
+The run must already exist. For a local example, import the sample first.
 
 ### Import the included incident
 
