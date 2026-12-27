@@ -65,7 +65,15 @@ The first command deliberately permits one stale write in a fictional booking. T
 
 For the [worker restart example](examples/restart.mjs), run `npm run recovery`. It writes two new recordings to the configured store and exports JSON to the directory printed in the terminal. Set `MONGODB_URI` to a development database to use MongoDB. For the default file store, stop the local server first or use a separate `SYNCTAPE_DIR`.
 
-For a static viewer, open `dist/web/index.html` directly. It includes the application, fonts, icons and examples. Files opened in this mode stay in memory. Use **Export** before reloading.
+For a static viewer, open `dist/web/index.html` directly. It includes the application, fonts, icons and examples. Recordings stay in the current tab by default. Use **Runs → Saved on device → Save current recording** for an explicit snapshot or use **Export** for a portable file.
+
+### Keep a recording on your phone
+
+1. Select **Runs → New recording** or **Import** to load a trace.
+2. Select **Runs → Saved on device → Save current recording**. This saves a snapshot, including the values, in the current browser.
+3. After a reload, return to **Runs → Saved on device** and choose the recording. If the tab already has a different version of that ID, SyncTape opens the snapshot as a separate copy.
+
+The browser can clear site data. Storage is unencrypted and shared by pages on the same origin. Avoid saving sensitive data, especially on a shared device. Use **Export** to keep a file outside browser storage. Removing a saved copy leaves open tabs and exported files intact.
 
 ## Record your own agents
 

@@ -25,6 +25,7 @@ import { MAX_BYTES, type Fork, type Trace, branch, parseTrace, replay } from '..
 import { booking, support, recovery } from '../sdk/scenarios.js'
 import guardedRecording from '../examples/restart-guarded.json' with { type: 'json' }
 import restartRecording from '../examples/restart.json' with { type: 'json' }
+import { SavedRuns } from './SavedRuns.js'
 import { BugReport } from './BugReport.js'
 import { Composer } from './Composer.js'
 import { Timeline } from './Timeline.js'
@@ -39,7 +40,7 @@ import './presentation.css'
 const protectedSample = parseTrace(JSON.stringify(guardedRecording))
 const restartSample = parseTrace(JSON.stringify(restartRecording))
 
-type Modal = 'report' | 'pair' | 'demo' | 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
+type Modal = 'saved' | 'report' | 'pair' | 'demo' | 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
 type Notice = { text: string; bad?: boolean }
 function App({ samples }: { samples: Trace[] }) {
   const [runs, setRuns] = useState(samples)
@@ -548,6 +549,7 @@ function App({ samples }: { samples: Trace[] }) {
               runs: 'Runs',
               pair: 'Compare recordings',
               report: 'Export for a bug report',
+              saved: 'Saved on device',
               guide: 'Replay guide',
               branch: 'Branch run',
               compare: 'Compare outcomes',
@@ -563,6 +565,7 @@ function App({ samples }: { samples: Trace[] }) {
               compose={() => show('compose')}
               compare={() => show('pair')}
               report={() => show('report')}
+              saved={() => show('saved')}
               items={runs}
               active={trace}
               open={open}
@@ -584,6 +587,7 @@ function App({ samples }: { samples: Trace[] }) {
               open={open}
             />
           )}
+          {modal === 'saved' && <SavedRuns active={trace} runs={runs} open={add} />}
           {modal === 'report' && <BugReport trace={trace} open={add} />}
           {modal === 'compose' && <Composer finish={add} />}
           {modal === 'guide' && <Guide sample={samples[0]} present={() => show('demo')} />}

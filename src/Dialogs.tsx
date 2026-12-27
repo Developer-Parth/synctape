@@ -8,6 +8,7 @@ import {
   Download,
   FileJson,
   FileCheck2,
+  HardDrive,
   GitBranch,
   History,
   Laptop,
@@ -186,6 +187,7 @@ export function Runs({
   openRemote,
   compose,
   report,
+  saved,
   compare,
 }: {
   items: Trace[]
@@ -194,6 +196,7 @@ export function Runs({
   loadFile: () => void
   openRemote: (id: string) => void
   report: () => void
+  saved: () => void
   compose: () => void
   compare: () => void
 }) {
@@ -215,21 +218,26 @@ export function Runs({
   }, [])
   return (
     <>
-      <p className="description">
-        Imported runs and changes stay in this tab. Export a trace to keep it after a reload.
-      </p>
+      <p className="description">Runs stay in this tab until you save or export them.</p>
       <div className="runList">
-        <button className="newRun" onClick={compose}>
-          <Plus />
-          New recording
-        </button>
-        <button className="newRun" onClick={compare}>
-          <Columns2 /> Compare recordings
-        </button>
-        <button className="newRun" onClick={report}>
-          <FileCheck2 />
-          Export for a bug report
-        </button>
+        <div className="recordingTools">
+          <button className="newRun" onClick={compose}>
+            <Plus />
+            New recording
+          </button>
+          <button className="newRun" onClick={compare}>
+            <Columns2 /> Compare recordings
+          </button>
+          <button className="newRun" onClick={report}>
+            <FileCheck2 />
+            Export for a bug report
+          </button>
+          <button className="newRun" onClick={saved}>
+            <HardDrive />
+            Saved on device
+          </button>
+        </div>
+        <h3>In this tab</h3>
         {items.map((t) => {
           const f = replay(t)
           const Icon = t.origin ? GitBranch : FileJson
@@ -329,8 +337,9 @@ export function Guide({ sample, present }: { sample: Trace; present: () => void 
         replays logged inputs. It never calls a model, sends a message or executes a tool.
       </p>
       <p className="privacy">
-        <Laptop size={18} /> Files stay in memory unless you export them or explicitly save to a local server.
-        Export saves the full recording. Use Runs → Export for a bug report for a redacted copy.
+        <Laptop size={18} /> Files stay in memory unless you export or save them. Use Runs → Saved on device
+        to keep a browser copy. Export saves the full recording. Use Runs → Export for a bug report for a
+        redacted copy.
       </p>
       <button className="outline wide" onClick={() => download(sample)}>
         <Download />

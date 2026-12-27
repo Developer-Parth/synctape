@@ -2151,3 +2151,86 @@ kbd {
 .redaction .privacy {
   line-height: 1.45;
 }
+.recordingTools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.recordingTools .newRun {
+  justify-content: flex-start;
+  min-height: 48px;
+  padding: 10px;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.savedRuns .wide {
+  margin: 12px 0 6px;
+}
+.currentlySaving,
+.savedItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.currentlySaving {
+  background: var(--floor);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  color: var(--mint);
+}
+.savedRuns small,
+.savedRuns b {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 540;
+}
+.savedRuns small {
+  font-size: 11px;
+  color: var(--dim);
+  font-weight: 440;
+}
+.savedRuns h3 {
+  margin: 18px 0 10px;
+}
+.savedItem {
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+  padding: 9px 1px;
+  gap: 8px;
+}
+.savedItem .restoreRun {
+  flex: 1;
+  display: block;
+  text-align: left;
+  min-width: 0;
+  min-height: 46px;
+}
+.savedItem .restoreRun:hover b {
+  color: var(--mint);
+}
+.savedItem .forgetRun {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  color: var(--secondary);
+}
+.savedItem .forgetRun:hover {
+  color: var(--red);
+}
+.savedItem .removePrompt {
+  flex: 0 0 100%;
+  border-radius: 8px;
+  background: var(--floor);
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.42;
+}
+.savedItem .buttons {
+  margin-top: 10px;
+}
