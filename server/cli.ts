@@ -2,19 +2,32 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { MongoClient } from 'mongodb'
-import { branch, compareRuns, parseTrace, redactTrace, replay, type Store } from '../sdk/index.js'
+import {
+  branch,
+  compareRuns,
+  isolateWrite,
+  parseTrace,
+  redactTrace,
+  replay,
+  type Store,
+} from '../sdk/index.js'
 import { MongoStore } from '../sdk/mongo.js'
 import { booking } from '../sdk/scenarios.js'
 import { createApi, FileStore } from './api.js'
 
 async function main() {
   const [command = 'serve', path, candidate] = process.argv.slice(2)
-  if (command === 'redact' && path) {
+  if ((command === 'redact' || command === 'repro') && path) {
     try {
-      const trace = redactTrace(parseTrace(readFileSync(path, 'utf8')))
+      const input = parseTrace(readFileSync(path, 'utf8'))
+      const trace = command === 'repro' ? isolateWrite(input, Number(candidate)).trace : redactTrace(input)
       console.log(JSON.stringify(trace))
     } catch {
-      console.error('Could not redact. Check the trace file and its format.')
+      console.error(
+        command === 'repro'
+          ? 'Expected a valid trace and a one-based conflict or blocked write step.'
+          : 'Could not redact. Check the trace file and its format.'
+      )
       process.exitCode = 2
     }
     return
@@ -62,7 +75,7 @@ async function main() {
   }
   if (command !== 'serve') {
     console.log(
-      'Usage: synctape serve | demo | check FILE | guard FILE | inspect FILE | redact FILE | diff BEFORE AFTER'
+      'Usage: synctape serve | demo | check FILE | guard FILE | inspect FILE | redact FILE | repro FILE STEP | diff BEFORE AFTER'
     )
     if (!['--help', '-h', 'help'].includes(command)) process.exitCode = 2
     return

@@ -1,4 +1,4 @@
-import { FORMAT, validateTrace, type Entry, type Trace } from './trace.js'
+import { FORMAT, replay, InvalidTrace, validateTrace, type Entry, type Trace } from './trace.js'
 
 const names = { read: 'Read', write: 'Write', tool: 'Tool call', note: 'Note', checkpoint: 'Checkpoint' }
 /**
@@ -45,4 +45,28 @@ export function redactTrace(source: Trace): Trace {
   }
   validateTrace(copy)
   return copy
+}
+
+/** Preserve the selected decision, its matching read if present, and exactly
+ * the successful writes needed to reach that version of this key. The source
+ * mapping is for local navigation only and is deliberately outside the export.
+ */
+export function isolateWrite(source: Trace, step: number) {
+  validateTrace(source)
+  if (!Number.isSafeInteger(step) || step < 1 || step > source.events.length)
+    throw new InvalidTrace('Select an existing event')
+  const { frames } = replay(source, step)
+  const selected = frames[step - 1]
+  const write = selected.event
+  if (write.kind !== 'write' || (selected.status !== 'conflict' && selected.status !== 'blocked'))
+    throw new InvalidTrace('Select a conflict or blocked write')
+  const kept = frames.filter(
+    (f) =>
+      f.step === step ||
+      f.step === selected.basedOn ||
+      (f.event.kind === 'write' && f.event.key === write.key && f.before !== f.after)
+  )
+  const trace = redactTrace({ ...source, events: kept.map((f) => f.event) })
+  const sourceSteps = kept.map((f) => f.step)
+  return { trace, sourceSteps }
 }

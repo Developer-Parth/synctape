@@ -59,3 +59,11 @@ A redacted copy is a standard v1 trace. It keeps each event kind, order, agent g
 - The recording starts at the Unix epoch and events are spaced 250 milliseconds apart. These times say nothing about the original performance.
 
 Redaction retains event counts, dependency patterns and version numbers. Those may themselves be sensitive. There is no guarantee of anonymity. Review every report before posting it. Use the original, private recording for value comparisons and recovery.
+
+### Isolate one stale write
+
+`isolateWrite(source, step)` accepts a one-based step with a conflict or blocked status. It returns a redacted `trace` and a separate `sourceSteps` list. The CLI and browser export only the trace.
+
+For a selected key, its current version is exactly the number of preceding writes that took effect. Keep those writes, the selected agent's matching read if present, and the selected attempt. Other keys, unrelated reads, no-op attempts, checkpoints and external tool results are omitted. The projected version and status at the selected attempt remain unchanged. Previous writes that applied despite conflicts are still needed to reconstruct the version.
+
+For the sample booking the retained steps are 2, 3, 8 and 9. In the reduced trace the read becomes step 2 and the conflict becomes step 4. An attempt with no matching read stays unattributed. This reproduces version checking only. It cannot explain why an external agent chose a value.

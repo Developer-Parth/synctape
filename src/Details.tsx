@@ -300,6 +300,7 @@ interface DetailProps extends View {
   setTab: (tab: 'detail' | 'memory') => void
   compare: () => void
   openBranch: () => void
+  isolate: () => void
   parentAvailable: boolean
 }
 export function Inspector(p: DetailProps) {
@@ -381,6 +382,9 @@ export function Inspector(p: DetailProps) {
                     <ArrowUpRight />
                   </button>
                 )}
+                <button onClick={p.isolate}>
+                  Isolate write <ArrowUpRight />
+                </button>
               </div>
             </div>
           )}

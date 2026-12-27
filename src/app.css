@@ -2234,3 +2234,28 @@ kbd {
 .savedItem .buttons {
   margin-top: 10px;
 }
+.scopeChoice {
+  margin-bottom: 12px;
+}
+.reproInfo {
+  font-size: 12px;
+  color: var(--secondary);
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.reproInfo b {
+  display: block;
+  font-size: 14px;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+.reproInfo summary {
+  min-height: 32px;
+}
+.reproInfo code {
+  display: block;
+  max-height: 90px;
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.6;
+}

@@ -148,6 +148,14 @@ In the viewer, choose **Runs → Export for a bug report**. Review the issue sum
 node dist/server/cli.js redact examples/restart.json > review.trace.json
 ```
 
+For a smaller reproduction, select **Isolate write** in the inspector. The booking example shrinks from nine events to four. Choose **Original step numbers** to see the mapping, then **Inspect redacted copy → Replay with guard** to check the fix against the reduced recording.
+
+```sh
+node dist/server/cli.js repro examples/booking.json 9 > reduced.trace.json
+node dist/server/cli.js guard reduced.trace.json > reduced-guarded.trace.json
+node dist/server/cli.js check reduced-guarded.trace.json
+```
+
 The SDK also exports `redactTrace(trace)`. It replaces identifying labels, removes payloads and discards timing. The sequence of actions and version numbers are still visible. Review that structure before sharing. See [what redaction keeps](docs/format.md#redacted-recordings).
 
 ## Scope and privacy

@@ -1,13 +1,31 @@
 import { useMemo, useState } from 'react'
 import { Download, Eye, FileCheck2, Files } from 'lucide-react'
-import { redactTrace, replay, type Trace } from '../sdk/index.js'
+import { isolateWrite, redactTrace, replay, type Trace } from '../sdk/index.js'
 import { download, pad } from './types.js'
 
-export function BugReport({ trace, open }: { trace: Trace; open: (t: Trace) => void }) {
-  const copy = useMemo(() => redactTrace(trace), [trace])
+export function BugReport({
+  trace,
+  open,
+  initialStep,
+}: {
+  trace: Trace
+  open: (t: Trace) => void
+  initialStep: number
+}) {
+  const [focus, setFocus] = useState(initialStep)
+  const options = useMemo(
+    () => replay(trace).frames.filter((f) => f.status === 'blocked' || f.status === 'conflict'),
+    [trace]
+  )
+  const { trace: copy, sourceSteps } = useMemo(
+    () => (focus ? isolateWrite(trace, focus) : { trace: redactTrace(trace), sourceSteps: [] }),
+    [trace, focus]
+  )
   const { frames, conflicts, blocked } = useMemo(() => replay(copy), [copy])
   const [error, setError] = useState('')
-  const first = frames.find((f) => f.status === 'conflict') ?? frames.find((f) => f.status === 'blocked')
+  const first = focus
+    ? frames.at(-1)
+    : (frames.find((f) => f.status === 'conflict') ?? frames.find((f) => f.status === 'blocked'))
   const summary = [
     'SyncTape reproduction (' + copy.format + ')',
     frames.length + ' events | ' + conflicts + ' unsafe | ' + blocked + ' blocked',
@@ -34,6 +52,34 @@ export function BugReport({ trace, open }: { trace: Trace; open: (t: Trace) => v
         This copy replaces names and keys, clears payloads and resets timestamps. It keeps event order, read
         dependencies, versions and guard settings. Review the pattern before sharing.
       </p>
+      {options.length > 0 && (
+        <label className="field scopeChoice">
+          Report scope
+          <select value={focus} onChange={(e) => setFocus(Number(e.target.value))}>
+            <option value={0}>All {trace.events.length} events</option>
+            {options.map((f) => (
+              <option key={f.step} value={f.step}>
+                Write #{pad(f.step)} · {f.status}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {focus > 0 && (
+        <div className="reproInfo" aria-live="polite">
+          <b>
+            {trace.events.length} events reduced to {copy.events.length}
+          </b>
+          <p>
+            Includes earlier writes that changed this key{first?.basedOn ? ', the matching read' : ''} and the
+            selected attempt. The copy renumbers the steps.
+          </p>
+          <details>
+            <summary>Original step numbers</summary>
+            <code>{sourceSteps.map((s) => '#' + pad(s)).join(' → ')}</code>
+          </details>
+        </div>
+      )}
       <div className="privacy">
         <FileCheck2 size={17} />
         The original stays in this tab. Nothing is uploaded.

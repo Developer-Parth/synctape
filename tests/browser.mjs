@@ -263,6 +263,34 @@ try {
     check('Compare separate MongoDB recordings and match the predicted branch at ' + width + 'px')
   }
 
+  const isolated = await open(320)
+  await click(isolated, 'Isolate write')
+  await text(isolated, '9 events reduced to 4')
+  const reducedDialog = isolated.locator('dialog')
+  assert.equal(await reducedDialog.getByLabel('Report scope').inputValue(), '9')
+  await reducedDialog.getByText('Original step numbers').click()
+  await text(isolated, '#02 → #03 → #08 → #09')
+  assert.equal(await reducedDialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1), true)
+  await reducedDialog.getByLabel('Report scope').selectOption('0')
+  assert.match(await reducedDialog.innerText(), /9 events /)
+  await reducedDialog.getByLabel('Report scope').selectOption('9')
+  const [reproFile] = await Promise.all([
+    isolated.waitForEvent('download'),
+    click(isolated, 'Download redacted JSON'),
+  ])
+  const repro = parseTrace(await readFile(await reproFile.path(), 'utf8'))
+  assert.equal(repro.events.length, 4)
+  assert.equal(replay(repro).frames[3].basedOn, 2)
+  await click(isolated, 'Inspect redacted copy')
+  await text(isolated, 'Read #02')
+  await click(isolated, 'Replay with guard')
+  await click(isolated, 'View branch')
+  await text(isolated, 'Stale write blocked')
+  await click(isolated, 'Isolate write')
+  assert.match(await reducedDialog.innerText(), /Inspect write #04 .*blocked/)
+  await isolated.close()
+  check('Isolate a write from a phone, inspect the original steps and guard the redacted file')
+
   const report = await open(360)
   await click(report, 'Runs')
   await click(report, 'Export for a bug report')

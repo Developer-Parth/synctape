@@ -50,6 +50,10 @@ The SDK stores a whole bounded run per document. An agent supplies the version o
 
 For a live database demo, start the server with a development MongoDB URI, run `npm run live -- --unsafe`, and open the newly listed run. The browser-only sample works without any database. The live demo uses deterministic workers so the failure can be reproduced without a model key.
 
+## Turn the failure into a test case
+
+Return to the booking example. Choose **Isolate write** on step 9 and expand **Original step numbers**. Explain why steps 2, 3, 8 and 9 preserve the conflict. Select **Inspect redacted copy** and **Replay with guard**. The smaller example still blocks the final write. Download it as a fixture for the [GitHub Action](github-action.md) after reviewing the remaining structure.
+
 ## Invite feedback
 
 Ask the developer which failure in their own agent system they find hardest to reproduce. Use **Runs → New recording** to sketch that sequence together. Use fictional values throughout.

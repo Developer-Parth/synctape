@@ -40,7 +40,8 @@ import './presentation.css'
 const protectedSample = parseTrace(JSON.stringify(guardedRecording))
 const restartSample = parseTrace(JSON.stringify(restartRecording))
 
-type Modal = 'saved' | 'report' | 'pair' | 'demo' | 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
+type Modal =
+  'repro' | 'saved' | 'report' | 'pair' | 'demo' | 'runs' | 'branch' | 'compare' | 'guide' | 'compose' | null
 type Notice = { text: string; bad?: boolean }
 function App({ samples }: { samples: Trace[] }) {
   const [runs, setRuns] = useState(samples)
@@ -506,6 +507,7 @@ function App({ samples }: { samples: Trace[] }) {
             parentAvailable={!!parent}
             compare={() => show('compare')}
             openBranch={() => show('branch')}
+            isolate={() => show('repro')}
             tab={tab}
             setTab={setTab}
           />
@@ -549,6 +551,7 @@ function App({ samples }: { samples: Trace[] }) {
               runs: 'Runs',
               pair: 'Compare recordings',
               report: 'Export for a bug report',
+              repro: 'Isolate write',
               saved: 'Saved on device',
               guide: 'Replay guide',
               branch: 'Branch run',
@@ -588,7 +591,9 @@ function App({ samples }: { samples: Trace[] }) {
             />
           )}
           {modal === 'saved' && <SavedRuns active={trace} runs={runs} open={add} />}
-          {modal === 'report' && <BugReport trace={trace} open={add} />}
+          {(modal === 'report' || modal === 'repro') && (
+            <BugReport trace={trace} open={add} initialStep={modal === 'repro' ? step : 0} />
+          )}
           {modal === 'compose' && <Composer finish={add} />}
           {modal === 'guide' && <Guide sample={samples[0]} present={() => show('demo')} />}
           {modal === 'demo' && <Presentation sample={samples[0]} inspect={() => open(samples[0])} />}
